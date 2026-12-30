@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+FutureLens-release.zip
+*.tsbuildinfo
+.tools/
+.vercel/
+test-results/
+playwright-report/
+next-env.d.ts
+*.log

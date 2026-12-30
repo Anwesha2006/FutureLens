@@ -1,0 +1,55 @@
+{
+  "version": "synthetic-linear-v1",
+  "features": [
+    "reflection",
+    "clarity",
+    "learning",
+    "consistency",
+    "adaptability",
+    "initiative",
+    "support",
+    "connection",
+    "organization",
+    "restoration"
+  ],
+  "dimensions": [
+    "career_learning",
+    "goal_readiness",
+    "financial_organization",
+    "relationships_support",
+    "balance_rest",
+    "exploration"
+  ],
+  "seed": 2027,
+  "sklearn": "1.10.0",
+  "trained": "2026-12-31",
+  "mae": {
+    "dummy": {
+      "career_learning": 18.0725140625,
+      "goal_readiness": 17.8755525,
+      "financial_organization": 19.3226175,
+      "relationships_support": 16.5987584375,
+      "balance_rest": 18.7612003125,
+      "exploration": 17.8188421875
+    },
+    "linear": {
+      "career_learning": 0.0,
+      "goal_readiness": 0.0,
+      "financial_organization": 0.0,
+      "relationships_support": 0.0,
+      "balance_rest": 0.0,
+      "exploration": 0.0
+    },
+    "forest": {
+      "career_learning": 4.8945572917,
+      "goal_readiness": 5.5387630208,
+      "financial_organization": 4.3035416667,
+      "relationships_support": 6.3007291667,
+      "balance_rest": 5.1972395833,
+      "exploration": 4.8687760417
+    }
+  },
+  "limitations": "Synthetic agreement only. No event probabilities or real-world forecasts.",
+  "profiles": 10000,
+  "selected": "linear"
+}

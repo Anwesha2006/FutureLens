@@ -1,0 +1,53 @@
+[
+  {
+    "seed": 2027,
+    "answers": {
+      "stage": "working",
+      "reflection": 4,
+      "clarity": 3,
+      "learning": 5,
+      "consistency": 2,
+      "adaptability": 3,
+      "initiative": 4,
+      "support": null,
+      "connection": 1,
+      "organization": null,
+      "restoration": 5,
+      "aspiration": "career"
+    }
+  },
+  {
+    "seed": 99,
+    "answers": {
+      "stage": "student",
+      "reflection": 1,
+      "clarity": 1,
+      "learning": 1,
+      "consistency": 1,
+      "adaptability": 1,
+      "initiative": 1,
+      "support": 1,
+      "connection": 1,
+      "organization": 1,
+      "restoration": 1,
+      "aspiration": "balance"
+    }
+  },
+  {
+    "seed": 1,
+    "answers": {
+      "stage": "private",
+      "reflection": 5,
+      "clarity": 5,
+      "learning": 5,
+      "consistency": 5,
+      "adaptability": 5,
+      "initiative": 5,
+      "support": 5,
+      "connection": 5,
+      "organization": 5,
+      "restoration": 5,
+      "aspiration": "learning"
+    }
+  }
+]
