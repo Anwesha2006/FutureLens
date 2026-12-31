@@ -1,3 +1,4 @@
+import { completedLines, emptyBingo, bingoSchema } from "../lib/play";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copy } from "../lib/copy";
@@ -56,4 +57,45 @@ test("scenario settings are stage-independent and the board includes the request
     for (const topic of ["balance", "learning", "creativity", boardContext(q)[0]])
       assert.ok(board.photos.some((p) => p.topic === topic));
   }
+});
+
+test("every letter combination fits the compact card and stays shorter than the story", () => {
+  for (const lang of languages)
+    for (let n = 0; n < 625; n++) {
+      const q = {
+        ...base,
+        unfinished: n % 5,
+        wish: Math.floor(n / 5) % 5,
+        release: Math.floor(n / 25) % 5,
+        blocker: Math.floor(n / 125),
+      };
+      const { letterToMyself, story } = imagine(q, lang);
+      const count = letterToMyself.join(" ").split(/\s+/).length;
+      assert.ok(count >= 70 && count <= 110, lang + " " + count);
+      assert.ok(count < story.join(" ").split(/\s+/).length);
+    }
+});
+
+test("playful stats and bingo respond to each profile and retain a stable order", () => {
+  for (const lang of languages) {
+    const original = imagine(base, lang);
+    assert.equal(original.stats.length, 5);
+    assert.equal(new Set(original.bingo).size, 9);
+    for (const field of fields) {
+      const variants = Array.from({ length: 5 }, (_, i) => imagine({ ...base, [field]: i }, lang));
+      assert.equal(new Set(variants.map((r) => r.bingo.join("|"))).size, 5);
+      if (["wish", "chapter", "response", "identity", "spoiler"].includes(field)) {
+        assert.equal(new Set(variants.map((r) => JSON.stringify(r.stats))).size, 5);
+      }
+    }
+  }
+  const board = emptyBingo();
+  board.forEach((cell) => {
+    cell.marked = true;
+  });
+  assert.equal(completedLines(board).length, 8);
+  board[4].marked = false;
+  assert.equal(completedLines(board).length, 4);
+  board[1].wording = "  ";
+  assert.equal(bingoSchema.safeParse(board).success, false);
 });

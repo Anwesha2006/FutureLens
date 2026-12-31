@@ -1,3 +1,4 @@
+import { playfulResults } from "./play";
 import { copy } from "./copy";
 import type { Lang } from "./engine";
 import { type Quiz, fields, goalTopics, identityTopics, stageTopics, wishTopics } from "./quiz";
@@ -69,9 +70,9 @@ export function imagine(q: Quiz, lang: Lang) {
       `${opening} Socho, ${place} tumhe ek note milta hai. Heading hai “${label("unfinished")}”. Neeche “kabhi” ki jagah January ki ek date likh do.`,
     ),
     t(
-      `Then comes the familiar hurdle, ${label("blocker").toLowerCase()}. In this version of the story, you ${tactic}. If the plan unravels, you could ${response}. That leaves a little less room for ${label("release").toLowerCase()}.`,
-      `फिर वही अड़चन आती है, ${label("blocker")}। इस कहानी में ${tactic}। बात बिगड़े तो ${response}। शायद अब “${label("release")}” के लिए थोड़ी कम जगह बचे।`,
-      `Phir wahi rukawat, ${label("blocker")}. Is kahaani mein ${tactic}. Plan bigde toh ${response}. Shayad ab “${label("release")}” ke liye thodi kam jagah bache.`,
+      `Then comes the familiar hurdle, ${label("blocker").toLowerCase()}. In this version of the story, you ${tactic}. If the plan unravels, you could ${response}. That leaves a little less room for ${label("release").toLowerCase()}. A few words in the margin become a plan for tomorrow.`,
+      `फिर वही अड़चन आती है, ${label("blocker")}। इस कहानी में ${tactic}। बात बिगड़े तो ${response}। शायद अब “${label("release")}” के लिए थोड़ी कम जगह बचे। पन्ने के किनारे लिखी दो पंक्तियाँ कल की एक छोटी सी योजना बन सकती हैं।`,
+      `Phir wahi rukawat, ${label("blocker")}. Is kahaani mein ${tactic}. Plan bigde toh ${response}. Shayad ab “${label("release")}” ke liye thodi kam jagah bache. Panne ke kinaare likhi do lines se kal ka ek chhota sa plan ban sakta hai.`,
     ),
     t(
       `Imagine one December scene from “${label("wish")}”. ${scene} Back on that January page, what would “${label("identity")}” write about the moment?`,
@@ -147,5 +148,28 @@ export function imagine(q: Quiz, lang: Lang) {
     `${place}… ${spoiler}`,
     `${place}… ${spoiler}`,
   );
-  return { story, wishes, frames, note, twist, label, tactic, response };
+  const letterToMyself = [
+    t(
+      `If I could slip a letter into your January notebook, I’d tuck it beside “${label("unfinished")}”. I know how much those words mean to you. When the page feels too big, ${tactic}.`,
+      `काश मैं जनवरी की तुम्हारी कॉपी में “${label("unfinished")}” वाले पन्ने पर एक ख़त रख पाता। मुझे पता है कि ये शब्द तुम्हारे लिए कितने मायने रखते हैं। जब पन्ना भरना मुश्किल लगे तो ${tactic}।`,
+      `Kaash January ki tumhari notebook mein “${label("unfinished")}” waale panne par mera khat hota. Mujhe pata hai ki ye lafz tumhare liye kitne maayne rakhte hain. Jab panna bharna mushkil lage, ${tactic}.`,
+    ),
+    t(
+      `I hope you find a little of what you’re looking for in ${wish}. ${note} And please leave a little space in the margins for the things you haven’t thought to wish for yet.`,
+      `इस साल तुम्हारे लिए मेरी एक छोटी सी ख़्वाहिश है, ${wish}। ${note} और हाँ, किनारों पर उन सपनों के लिए भी थोड़ी जगह छोड़ना जिनके बारे में तुमने अभी सोचा तक नहीं है।`,
+      `Is saal tumhare liye meri ek chhoti si khwahish hai, ${wish}. ${note} Aur haan, kinaaron par un sapnon ke liye bhi thodi jagah chhodna jinke baare mein tumne abhi socha tak nahi hai.`,
+    ),
+  ];
+  return {
+    story,
+    wishes,
+    frames,
+    note,
+    letterToMyself,
+    twist,
+    label,
+    tactic,
+    response,
+    ...playfulResults(q, lang),
+  };
 }

@@ -1,0 +1,525 @@
+/* A set of printed keepsakes against the original night sky. */
+:root {
+  --paper: #fff4db;
+  --pen: #251f42;
+  --cobalt: #2f3b98;
+  --vermillion: #b42c1c;
+  --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='175' height='175'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' opacity='.13' d='M0 0H175V175H0z'/%3E%3C/svg%3E");
+}
+button:active:not(:disabled) {
+  scale: 0.97;
+}
+.greeting {
+  margin: -10px 0 10px;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.choices button span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #393155;
+  color: var(--ink);
+  flex: none;
+}
+.choices button[aria-pressed="true"] span,
+.choices button:hover span {
+  background: var(--gold);
+  color: var(--pen);
+}
+.card-stack {
+  width: 152px;
+  height: 184px;
+  position: relative;
+  margin: 20px auto 54px;
+}
+.card-stack div {
+  position: absolute;
+  inset: 0;
+  background: var(--print), var(--paper);
+  color: var(--cobalt);
+  padding: 10px;
+  box-shadow: 0 10px 32px #05031255;
+  transform: translateX(var(--x)) rotate(var(--tilt));
+}
+.card-stack div:first-child {
+  --x: -52%;
+  --tilt: -16deg;
+}
+.card-stack div:nth-child(2) {
+  --x: 52%;
+  --tilt: 16deg;
+}
+.card-stack div:last-child {
+  --x: 0%;
+  --tilt: -4deg;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+}
+.card-stack div:last-child span {
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.card-stack i {
+  font: italic 64px/0.95 var(--serif);
+}
+.card-stack .postmark {
+  width: 96px;
+  margin: 0 0 8px;
+}
+.assembling div {
+  animation: assemble 0.52s cubic-bezier(0.2, 0.85, 0.4, 1.12) both;
+}
+.assembling div:nth-child(2) {
+  animation-delay: 0.17s;
+}
+.assembling div:last-child {
+  animation-delay: 0.32s;
+}
+@keyframes assemble {
+  from {
+    opacity: 0;
+    transform: translateY(36px) rotate(12deg) scale(0.85);
+  }
+}
+#story,
+.letter-paper,
+.stats-sheet,
+.bingo-sheet,
+.wish-list > div {
+  background-color: var(--paper);
+  background-image: var(--print);
+  color: var(--pen);
+  box-shadow: 0 12px 32px #0402143b;
+}
+#story {
+  position: relative;
+  max-width: 865px;
+  margin: 26px auto 0;
+  padding: clamp(32px, 5vw, 66px) clamp(20px, 6vw, 74px) 22px;
+  border: 0;
+  transform: rotate(-0.35deg);
+}
+#story::before,
+.frames figure:nth-child(odd)::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 116px;
+  height: 28px;
+  transform: translateX(-50%) rotate(3deg);
+  background: var(--print), #f9ce78db;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    98% 18%,
+    100% 33%,
+    97% 46%,
+    100% 55%,
+    98% 90%,
+    100% 100%,
+    0 100%,
+    2% 75%,
+    0 62%,
+    2% 40%,
+    0 25%,
+    2% 14%
+  );
+}
+#story .eyebrow,
+#story .actions a {
+  color: var(--vermillion);
+}
+#story h1 {
+  color: var(--cobalt);
+  font-size: clamp(44px, 7vw, 88px);
+  position: relative;
+  margin-bottom: 34px;
+}
+#story h1::after {
+  content: "";
+  position: absolute;
+  width: 42%;
+  height: 12px;
+  left: 32%;
+  bottom: -17px;
+  border-top: 3px solid #e95636;
+  transform: rotate(-2deg);
+  border-radius: 50%;
+}
+#story .prose p {
+  color: var(--pen);
+  font-size: clamp(17px, 1.65vw, 21px);
+}
+#story .prose em {
+  color: var(--vermillion);
+}
+#story .actions {
+  border-top: 1px dashed #31275273;
+  padding-top: 10px;
+}
+#story .actions button {
+  color: var(--cobalt);
+}
+#story :focus-visible,
+.squares :focus-visible,
+.squares label:has(:focus-visible) {
+  outline: 3px solid var(--vermillion);
+  outline-offset: 2px;
+}
+.wish-list {
+  margin-top: 46px;
+  gap: 18px;
+}
+.wish-list > div {
+  position: relative;
+  padding: 28px 22px;
+  transform: rotate(-1.5deg);
+  border: none;
+}
+.wish-list > div:nth-child(2) {
+  background-color: #d7cdf9;
+  transform: rotate(2deg);
+}
+.wish-list > div:nth-child(3) {
+  background-color: #ffca79;
+  transform: rotate(-1deg);
+}
+.wish-list > div::before {
+  content: "✦";
+  position: absolute;
+  right: 16px;
+  top: -17px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ba3220;
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  font: 32px Georgia;
+  box-shadow: 0 0 0 2px var(--paper);
+  transform: rotate(15deg);
+}
+.wish-list h3,
+.wish-list p {
+  color: var(--pen);
+}
+.wish-list small {
+  color: #643126;
+  font-weight: 750;
+}
+.frames figure {
+  background-image: var(--print);
+  position: relative;
+}
+.frames figure:nth-child(odd)::before {
+  width: 42%;
+  height: 21px;
+  top: -9px;
+  transform: translateX(-50%) rotate(-5deg);
+}
+.frames figure:nth-child(2) {
+  transform: translateY(9px) rotate(2deg);
+}
+.frames figure:nth-child(3) {
+  transform: translateY(-6px) rotate(-1deg);
+}
+.frames img {
+  transition: filter 0.25s;
+}
+.frames figure:hover img {
+  filter: saturate(1.15);
+}
+.letter-paper {
+  max-width: 605px;
+  position: relative;
+  margin: auto;
+  text-align: left;
+  padding: 36px clamp(20px, 4vw, 44px) 26px;
+  transform: rotate(0.7deg);
+  border-top: 5px solid var(--cobalt);
+}
+.letter-paper .postmark {
+  position: absolute;
+  width: 23%;
+  max-width: 120px;
+  right: 3%;
+  top: 14px;
+  color: var(--pen);
+}
+#letter h2 {
+  color: var(--cobalt);
+  margin: 0 24% 24px 0;
+  font-size: clamp(30px, 3vw, 38px);
+}
+.letter,
+.letter p {
+  color: var(--pen);
+  font:
+    400 16px/1.55 Georgia,
+    "Noto Sans Devanagari Variable",
+    serif;
+}
+.letter p {
+  margin-top: 8px;
+}
+.letter em {
+  color: var(--vermillion);
+  text-align: right;
+}
+.scratch {
+  border-radius: 4px;
+  border: 4px solid var(--paper);
+  background: var(--print), #453780;
+}
+.scratch > span {
+  font: 40px Georgia;
+  color: var(--gold);
+}
+.scratch canvas {
+  cursor: grab;
+}
+.scratch canvas:active {
+  cursor: grabbing;
+}
+.scratch-hint {
+  margin: 14px auto 0;
+}
+.clearing {
+  animation: clear-coating 0.32s ease-out both;
+}
+@keyframes clear-coating {
+  to {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+#stats {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4fr 6fr;
+  gap: 7%;
+}
+.stats-sheet {
+  padding: 27px 36px;
+  background-color: #d8d0ff;
+  margin: 0;
+  transform: rotate(-1.5deg);
+  position: relative;
+  mask:
+    radial-gradient(circle at left, transparent 7px, #000 7.5px) 0 0/51% 26px repeat-y,
+    radial-gradient(circle at right, transparent 7px, #000 7.5px) right 0/51% 26px repeat-y;
+}
+.stats-sheet > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px dashed #30265455;
+}
+.stats-sheet > div:last-child {
+  border: 0;
+}
+.stats-sheet dt {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stats-sheet dt svg {
+  flex: none;
+  color: var(--cobalt);
+}
+.stats-sheet dd {
+  text-align: right;
+  margin: 0;
+  font: italic clamp(24px, 2.7vw, 33px)/1.15 var(--serif);
+  color: #37216c;
+}
+#bingo {
+  text-align: center;
+}
+#bingo > p {
+  margin: auto;
+  max-width: 560px;
+}
+.bingo-sheet {
+  margin: 32px auto 0;
+  max-width: 690px;
+  padding: 18px clamp(10px, 3vw, 28px) 28px;
+}
+.bingo-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  color: var(--cobalt);
+  font-weight: 800;
+  min-height: 30px;
+}
+.bingo-count strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vermillion);
+}
+.squares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 2px solid var(--pen);
+  background: var(--pen);
+}
+.squares > div {
+  position: relative;
+  background: var(--print), var(--paper);
+  display: flex;
+}
+.squares label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  width: 100%;
+  min-height: clamp(110px, 13vw, 152px);
+  padding: 43px 10px 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.squares label span {
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  color: var(--cobalt);
+  border: 1px solid;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.squares input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.squares label:has(input:checked) {
+  background: #c4d6ed;
+}
+.squares label:has(input:checked) span {
+  background: var(--cobalt);
+  color: white;
+}
+.squares .winner label {
+  background: #ffcc66;
+}
+.squares button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  color: var(--pen);
+}
+.squares button:hover:not(:disabled) {
+  color: var(--vermillion);
+}
+#bingo dialog {
+  text-align: left;
+}
+#bingo input[type="text"] {
+  width: 100%;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  margin-bottom: 16px;
+}
+[data-lang="hi"] :is(.stats-sheet dd, .letter em) {
+  font: 600 17px/1.45 "Noto Sans Devanagari Variable";
+}
+@media (prefers-reduced-motion: no-preference) {
+  .in-motion :is(.frames figure, .wish-list > div, .stats-sheet > div) {
+    animation: arrive 0.46s ease-out both;
+  }
+  .in-motion :is(.frames figure, .wish-list > div, .stats-sheet > div):nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .in-motion :is(.frames figure, .wish-list > div, .stats-sheet > div):nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .in-motion :is(.frames figure, .stats-sheet > div):nth-child(n + 4) {
+    animation-delay: 0.21s;
+  }
+  .in-motion :is(.bingo-count strong, .squares input:checked + span, .scratch p) {
+    animation: pop 0.28s ease-out both;
+  }
+  @supports (animation-timeline: view()) {
+    .in-motion :is(.wish-list > div, .frames figure) {
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.8;
+    opacity: 0.3;
+  }
+  75% {
+    scale: 1.04;
+  }
+}
+@media (max-width: 800px) {
+  #stats {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .stats-sheet {
+    padding: 14px 24px;
+  }
+  .stats-sheet dt {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .stats-sheet dd {
+    font-size: 24px;
+  }
+  .wish-list {
+    gap: 32px;
+  }
+  .card-stack {
+    scale: 0.77;
+    margin-bottom: 24px;
+  }
+  .letter,
+  .letter p {
+    font-size: 15px;
+  }
+  .squares label {
+    font-size: clamp(12px, 3.4vw, 16px);
+    padding: 42px 5px 12px;
+  }
+  .squares label span {
+    left: 6px;
+    width: 22px;
+    height: 22px;
+  }
+}

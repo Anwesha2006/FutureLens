@@ -9,6 +9,8 @@ import { type Quiz, assumptions, boardContext, scenarioInputs, wishMood } from "
 import { imagine } from "../lib/reveal";
 import Reveal from "./reveal";
 import { PriorityPicker } from "./pickers";
+import Activities from "./activities";
+import type { BingoState } from "../lib/play";
 import Keepsake from "./share";
 
 type BoardState = {
@@ -20,6 +22,8 @@ type BoardState = {
 type Props = BoardState & {
   updateBoard: (patch: Partial<BoardState>) => void;
   lang: Lang;
+  bingo: BingoState;
+  changeBingo: (bingo: BingoState) => void;
   quiz: Quiz;
   name: string;
   revealed: boolean;
@@ -81,8 +85,7 @@ export default function Results(props: Props) {
   useEffect(() => {
     if (previous.current === boardState) return;
     previous.current = boardState;
-    const id =
-      boardState === "ready" ? "vision" : boardState === "skip" ? "outlook" : "board-offer";
+    const id = boardState === "ready" ? "vision" : boardState === "skip" ? "stats" : "board-offer";
     const target = document.getElementById(id);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "start" });
@@ -92,7 +95,7 @@ export default function Results(props: Props) {
   const indices = score({ ...answers, ...values }, result.indices);
   const [current, select] = useState<number | null>(0);
   return (
-    <article>
+    <article className={props.animate ? "in-motion" : ""}>
       <Reveal {...props} details={details} />
       {revealed && (
         <>
@@ -190,6 +193,12 @@ export default function Results(props: Props) {
           )}
           {active && (
             <>
+              <Activities
+                lang={lang}
+                details={details}
+                cells={props.bingo}
+                change={props.changeBingo}
+              />
               <section id="outlook" tabIndex={-1}>
                 <div className="eyebrow">
                   01 <i />

@@ -1,74 +1,11 @@
-import { useRef, useState, useEffect, type PointerEvent } from "react";
+import { useState } from "react";
+import Scratch from "./scratch";
+import { Stamp } from "./stationery";
 import Image from "next/image";
 import { ArrowRight, PencilLine } from "lucide-react";
 import { copy } from "../lib/copy";
 import type { Lang } from "../lib/engine";
 import type { imagine } from "../lib/reveal";
-
-function Scratch({ lang, reveal }: { lang: Lang; reveal: () => void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const prev = useRef<[number, number] | null>(null);
-  const covered = useRef(new Set<number>());
-  useEffect(() => {
-    const { t } = copy(lang);
-    const ctx = ref.current!.getContext("2d")!;
-    const fill = ctx.createLinearGradient(0, 0, 720, 230);
-    ["#83689f", "#ede1ff", "#c2a6e8", "#ffe2ba", "#a799df"].forEach((c, i) =>
-      fill.addColorStop(i / 4, c),
-    );
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, 720, 230);
-    ctx.fillStyle = "#241542";
-    ctx.textAlign = "center";
-    ctx.font = "bold 31px sans-serif";
-    ctx.fillText(t("✦  Scratch here  ✦", "✦  यहाँ रगड़ें  ✦", "✦  Yahaan scratch karein  ✦"), 360, 126);
-    covered.current.clear();
-  }, [lang]);
-  function erase(e: PointerEvent<HTMLCanvasElement>) {
-    const canvas = e.currentTarget;
-    if (!canvas.hasPointerCapture(e.pointerId)) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) * 720) / rect.width,
-      y = ((e.clientY - rect.top) * 230) / rect.height;
-    const [px, py] = prev.current ?? [x, y];
-    const ctx = canvas.getContext("2d")!;
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.lineWidth = 68;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    ctx.restore();
-    prev.current = [x, y];
-    const steps = Math.ceil(Math.hypot(x - px, y - py) / 20);
-    for (let i = 0; i <= steps; i++) {
-      const u = px + ((x - px) * i) / (steps || 1),
-        v = py + ((y - py) * i) / (steps || 1);
-      if (u >= 0 && u < 720 && v >= 0 && v < 230)
-        covered.current.add(Math.floor(u / 45) + 16 * Math.floor(v / 45));
-    }
-    if (covered.current.size >= 11) reveal();
-  }
-  return (
-    <canvas
-      ref={ref}
-      width={720}
-      height={230}
-      aria-hidden="true"
-      onPointerDown={(e) => {
-        prev.current = null;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        erase(e);
-      }}
-      onPointerMove={erase}
-      onLostPointerCapture={() => {
-        prev.current = null;
-      }}
-    />
-  );
-}
 
 type Props = {
   lang: Lang;
@@ -93,7 +30,7 @@ export default function Reveal({
   skipLabel,
 }: Props) {
   const { t, signed } = copy(lang);
-  const { story, wishes, frames, note, twist, label } = details;
+  const { story, wishes, frames, letterToMyself, twist, label } = details;
   const [finished, finish] = useState(false);
   return (
     <>
@@ -159,28 +96,22 @@ export default function Reveal({
         </div>
       </section>
       <section id="letter">
-        <h2>
-          {t("A note from your future self", "भविष्य से एक छोटा ख़त", "Future se ek chhota khat")}
-        </h2>
-        <div className="letter">
-          <p>
-            <bdi>{name}</bdi>, {note}
-          </p>
-          <em>— {signed}</em>
+        <div className="letter-paper">
+          <Stamp />
+          <h2>{t("Letter to myself", "ख़ुद को ख़त", "Khud ko khat")}</h2>
+          <div className="letter">
+            <bdi>{name}</bdi>,
+            {letterToMyself.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            <em>— {signed}</em>
+          </div>
         </div>
       </section>
       <section id="spoiler">
         <div className="eyebrow">{t("Fictional spoiler", "काल्पनिक झलक", "Fictional spoiler")}</div>
         <h2>{label("spoiler")}</h2>
-        <div className="scratch" aria-live="polite">
-          <p aria-hidden={!revealed}>{twist}</p>
-          {!revealed && <Scratch lang={lang} reveal={reveal} />}
-        </div>
-        {!revealed && (
-          <button onClick={reveal}>
-            {t("Reveal without scratching", "बिना रगड़े देखें", "Bina scratch kiye dekhein")}
-          </button>
-        )}
+        <Scratch lang={lang} reveal={reveal} revealed={revealed} twist={twist} animate={animate} />
       </section>
     </>
   );

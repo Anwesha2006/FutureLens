@@ -11,7 +11,6 @@ import {
   LockKeyhole,
   Check,
   X,
-  MailOpen,
   Trash2,
   RotateCcw,
 } from "lucide-react";
@@ -22,6 +21,8 @@ import { brief, responseSchema, template } from "../lib/story";
 import { boardSchema, moods, topics, photo, prioritiesSchema } from "../lib/vision";
 import { quizSchema, fields, nickname, scenarioInputs, type Quiz } from "../lib/quiz";
 import Results from "./results";
+import { bingoSchema, emptyBingo } from "../lib/play";
+import { CardStack } from "./stationery";
 
 const key = "futurelens-v1";
 const session = z.strictObject({
@@ -34,6 +35,7 @@ const session = z.strictObject({
   priorities: prioritiesSchema.optional(),
   draft: prioritiesSchema.optional(),
   board: boardSchema.optional(),
+  bingo: bingoSchema.default(emptyBingo),
   view: z.enum(["home", "quiz", "result"]),
   local: z.boolean(),
   result: scenarioSchema.optional(),
@@ -49,6 +51,7 @@ const initial: Session = {
   local: false,
   revealed: false,
   boardState: "ask",
+  bingo: emptyBingo(),
   stories: {},
 };
 function restore(): Session {
@@ -252,9 +255,9 @@ export default function Page() {
   const label = t("Language", "भाषा", "Bhasha");
   const skipAnim = t("Skip animation", "एनिमेशन छोड़ें", "Animation skip karein");
   const storage = t(
-    "Save my nickname, choices and results in this tab until it closes.",
-    "टैब बंद होने तक मेरा नाम, चुनाव और नतीजे सहेजें।",
-    "Tab band hone tak naam, choices aur results save karein.",
+    "Save my nickname, choices, results and bingo edits in this tab until it closes.",
+    "टैब बंद होने तक मेरा नाम, चुनाव, नतीजे और बिंगो बदलाव सहेजें।",
+    "Tab band hone tak naam, choices, results aur bingo edits save karein.",
   );
   return (
     <div className={"shell " + (home ? "landing" : view) + (busy ? " busy" : "")} data-lang={lang}>
@@ -327,16 +330,14 @@ export default function Page() {
           </section>
         ) : busy ? (
           <section className="loading">
-            <div className={animate ? "orbit" : "still"}>
-              <MailOpen size={38} />
-            </div>
-            <h1 role="status">
+            <CardStack animate={animate} />
+            <h1 role="status" aria-live="polite">
               {busy === 1
-                ? t("Exploring your paths…", "संभावनाएँ देख रहे हैं…", "Raaste dekh rahe hain…")
+                ? t("Gathering your picks…", "आपके चुनाव समेट रहे हैं…", "Aapki choices jod rahe hain…")
                 : t(
-                    "Imagining your year…",
-                    "साल की कल्पना कर रहे हैं…",
-                    "Saal ki jhalak bana rahe hain…",
+                    "Putting your story together…",
+                    "आपकी कहानी बन रही है…",
+                    "Aapki kahaani bana rahe hain…",
                   )}
             </h1>
             {animate && <button onClick={() => motion(false)}>{skipAnim}</button>}
@@ -355,6 +356,11 @@ export default function Page() {
               {t("Question", "सवाल", "Sawaal") + " " + String(step + 1).padStart(2, "0") + " / 10"}
               <progress aria-label={t("Progress", "प्रगति", "Progress")} max="10" value={step + 1} />
             </div>
+            {step === 1 && (
+              <p className="greeting">
+                <bdi>{name}</bdi> ✦
+              </p>
+            )}
             <h1 id="question">{c.prompts[step]}</h1>
             {step === 0 ? (
               <>
@@ -449,6 +455,8 @@ export default function Page() {
           <Results
             lang={lang}
             result={result}
+            bingo={state.bingo}
+            changeBingo={(bingo) => update({ bingo })}
             quiz={choices as Quiz}
             name={name}
             revealed={state.revealed}
@@ -468,6 +476,7 @@ export default function Page() {
               update({
                 view: "quiz",
                 step: 9,
+                bingo: emptyBingo(),
                 stories: {},
                 result: undefined,
                 board: undefined,

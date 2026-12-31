@@ -52,6 +52,12 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
     { times: 1 },
   );
   await page.locator(".choices button").last().click();
+  await expect(page.locator(".card-stack.assembling")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Gathering your picks");
+  await page.locator(".card-stack").evaluate(async (node) => {
+    await Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
+  await snap(page, "loader");
   await page.locator(".loading").getByText("Cancel").click();
   await expect(page.locator(".choices button").last()).toHaveAttribute("aria-pressed", "true");
   await page.locator(".question .primary").click();
@@ -65,6 +71,16 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
   await page.mouse.down();
   await page.mouse.move(box.x + box.width - 10, box.y + 40, { steps: 12 });
   await page.mouse.up();
+  await expect(scratch).toBeVisible();
+  await expect(page.locator(".scratch p, #board-offer")).toHaveCount(0);
+  // Repeated rubbing of the same strip must not inflate coverage.
+  for (const fraction of [0.25, 0.25, 0.53, 0.82]) {
+    await expect(scratch).toBeVisible();
+    await page.mouse.move(box.x + 10, box.y + box.height * fraction);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 10, box.y + box.height * fraction, { steps: 12 });
+    await page.mouse.up();
+  }
   await expect(scratch).toHaveCount(0);
   await page.getByText("Yes, create mine").click();
   await page.locator(".priorities button").first().click();
@@ -81,7 +97,7 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
     new URL(page.url()).origin + "/",
   );
   await page.locator(".restart").click();
-  await page.locator("dialog .primary").click();
+  await page.locator("dialog[open] .primary").click();
   await expect(page.locator("progress")).toHaveAttribute("value", "1");
   await expect(page.locator("input:checked")).toHaveCount(0);
 });
@@ -147,9 +163,14 @@ for (const lang of ["en", "hi", "mix"]) {
     await expect(page.locator("#story")).toContainText(name);
     await expect(page.locator("#roll img")).toHaveCount(4);
     await expect(page.locator("#story + #wishes + #roll + #letter + #spoiler")).toBeVisible();
-    expect((await page.locator(".letter").innerText()).split(/\s+/).length).toBeLessThanOrEqual(45);
+    const words = (await page.locator(".letter p").allTextContents()).join(" ").split(/\s+/).length;
+    expect(words).toBeGreaterThanOrEqual(70);
+    expect(words).toBeLessThanOrEqual(110);
+    await page.locator("#letter").scrollIntoViewIfNeeded();
+    await snap(page, "letter" + lang);
     expect(sent.join("")).not.toContain(name);
     if (lang === "hi") expect(sent.length).toBe(0);
+    await page.locator("#story").scrollIntoViewIfNeeded();
     await snap(page, "result" + lang);
     await page.locator("#wishes").scrollIntoViewIfNeeded();
     await snap(page, "wishes" + lang);
@@ -195,6 +216,25 @@ for (const lang of ["en", "hi", "mix"]) {
       "true",
     );
     await captureBoard(page, lang + "-edited", 1350, true);
+    await expect(page.locator("#vision + #stats + #bingo + #outlook")).toBeVisible();
+    await expect(page.locator("#stats dd")).toHaveCount(5);
+    await page.locator("#stats").scrollIntoViewIfNeeded();
+    await snap(page, "stats" + lang);
+    const squares = page.locator(".squares input");
+    await expect(squares).toHaveCount(9);
+    for (const i of [0, 4, 8]) await squares.nth(i).check();
+    await expect(page.locator(".winner")).toHaveCount(3);
+    await squares.nth(4).uncheck();
+    await expect(page.locator(".winner")).toHaveCount(0);
+    await page.locator("#bingo").scrollIntoViewIfNeeded();
+    await snap(page, "bingo" + lang);
+    await page.locator(".squares button").first().click();
+    await page.locator("#bingo dialog input").fill("   ");
+    await expect(page.locator("#bingo dialog .primary")).toBeDisabled();
+    await page.locator("#bingo dialog input").fill("Private bingo example");
+    await page.locator("#bingo dialog .primary").click();
+    await expect(page.locator(".squares label").first()).toContainText("Private bingo example");
+    expect(sent.join("")).not.toContain("Private bingo example");
     await expect(page.locator(".dimensions details")).toHaveCount(6);
     await expect(page.locator(".timeline button")).toHaveCount(12);
     await page.locator(".timeline button").nth(5).click();
@@ -223,11 +263,13 @@ for (const lang of ["en", "hi", "mix"]) {
     );
     await page.locator("header select").selectOption(lang === "en" ? "hi" : "en");
     await expect(page.locator(".letter")).toBeVisible();
+    await expect(squares.first()).toBeChecked();
+    await expect(page.locator(".squares label").first()).toContainText("Private bingo example");
     await page.locator(".brand").click();
     await page.locator(".hero .primary").click();
     await expect(page.locator(".letter")).toBeVisible();
     await page.locator("footer button").last().click();
-    await page.locator("dialog .primary").click();
+    await page.locator("dialog[open] .primary").click();
     await expect(page.locator(".hero")).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem("futurelens-v1"))).toBeNull();
     expect(errors).toEqual([]);
@@ -249,9 +291,29 @@ test("decline board and change the spoiler from results", async ({ page }) => {
   await page.locator("#spoiler button").click();
   await expect(page.locator(".scratch")).toContainText("samosa");
   await page.getByText("Not now").click();
+  await expect(page.locator("#board-offer + #stats + #bingo + #outlook")).toBeVisible();
   await expect(page.locator("#vision, .priorities, .moods")).toHaveCount(0);
   await expect(page.locator(".timeline button")).toHaveCount(12);
   await expect(page.locator("#keepsake")).toBeVisible();
+  const square = page.locator(".squares input").last();
+  const edit = page.locator(".squares button").last();
+  const wording = page.locator("#bingo dialog input");
+  await square.check();
+  await edit.click();
+  const suggestion = await wording.inputValue();
+  await wording.fill("Private bingo example");
+  await page.getByRole("button", { name: "Restore suggestion" }).click();
+  await expect(wording).toHaveValue(suggestion);
+  await wording.fill("Private bingo example");
+  await wording.press("Enter");
+  await expect(page.locator(".squares label").last()).toHaveText("Private bingo example");
+  await page.getByText("Edit answers").click();
+  await page.locator(".choices button").last().click();
+  await expect(page.locator("#board-offer, #stats, #bingo")).toHaveCount(0);
+  await page.locator("#spoiler button").click();
+  await page.getByText("Not now").click();
+  await expect(square).not.toBeChecked();
+  await expect(page.locator(".squares label").last()).not.toHaveText("Private bingo example");
   await page.locator("#board-offer button").click();
   await expect(page.locator(".priorities")).toBeVisible();
 });
@@ -270,3 +332,49 @@ async function captureBoard(page: Page, name: string, height: number, share = fa
   expect(meta.exif).toBeUndefined();
   await image.resize(400).toFile(shots + "vision-" + name + height + ".png");
 }
+
+test("touch scratch stays secret through two full passes and reveals on a third stroke", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "no-preference",
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto("/");
+    await page.locator(".hero .primary").tap();
+    await page.locator(".nickname").fill("Sam");
+    await page.locator(".question input[type=checkbox]").last().check();
+    await page.locator(".question .primary").tap();
+    for (let i = 0; i < 9; i++) await page.locator(".choices button").first().tap();
+    await expect(page.locator(".in-motion")).toBeVisible();
+    const scratch = page.locator(".scratch canvas");
+    await scratch.scrollIntoViewIfNeeded();
+    const box = (await scratch.boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd" ? [] : [{ x: box.x + box.width * x, y: box.y + box.height * y }],
+      });
+    for (let i = 0; i < 3; i++) {
+      await expect(page.locator(".scratch p,#board-offer")).toHaveCount(0);
+      const y = i === 0 ? 0.14 : i === 1 ? 0.62 : 0.86;
+      await touch("touchStart", 0.03, y);
+      await touch("touchMove", 0.97, y);
+      if (i === 0) {
+        await touch("touchMove", 0.97, 0.38);
+        await touch("touchMove", 0.03, 0.38);
+      }
+      await touch("touchEnd", 0, 0);
+    }
+    await expect(page.locator(".scratch p")).toContainText("victory song");
+    await expect(page.locator("#board-offer")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

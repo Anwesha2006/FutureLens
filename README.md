@@ -4,11 +4,17 @@
 
 The workspace uses the fitted model inside Next.js and multilingual, answer-based stories. The link above points to the earlier release. Gemini and a separate Python host are optional. The Vercel project is named `futurelens`. A CLI deployment does not configure continuous deployment from Git.
 
-Explore an imagined 2027 through ten questions in English, Hindi or Hinglish. Type a nickname, then tap one of five choices on each of nine screens. Back returns to a previous answer. Edit answers reopens the final question with all choices retained and clears the old reveal, including any board.
+Explore an imagined 2027 through ten questions in English, Hindi or Hinglish. Type a nickname, then tap one of five choices on each of nine screens. Back returns to a previous answer. Edit answers reopens the final question with all choices retained and clears the old reveal, including any board and bingo edits.
 
 ## Results and optional board
 
-The story, three wishes, four imagined camera-roll moments and brief note come first. Scratch with a pointer or touch, or use the keyboard-accessible reveal button to uncover one fictional spoiler. Choose **Not now** to go directly to six outlooks, monthly reflections, alternate scenarios, the habit simulator and score card. The board can be added later. Choosing **Yes, create mine** opens a separate picker for one to three themes. Board generation starts only on confirmation.
+The illustrated loader follows request progress, supports skipping motion and falls back to local results when a service fails. The story, three wishes, four imagined camera-roll moments and compact 70–110 word **Letter to myself** come first.
+
+Scratch the foil with a mouse, pen or touch. The spoiler stays hidden until at least three strokes clear at least 65% of the surface. Repeating the same path counts only newly cleared pixels. **Reveal spoiler** offers a keyboard-accessible alternative.
+
+**Yes, create mine** opens a separate picker for one to three themes. Board generation starts only on confirmation. **Not now** continues to the rest of the results and leaves the option to return.
+
+Both paths lead to five playful stats and an editable 3×3 bingo card. Each square suggests an action based on a different quiz selection. Mark three in a row, column or diagonal to get bingo. Use the pencil to edit a square or restore its suggestion, then save. The remaining sections include six outlooks, monthly reflections, alternate scenarios, the habit simulator and score card.
 
 The 36 original images in `frontend/public/vision` were generated for FutureLens with OpenAI image generation, cropped into independent WebP files and categorized by subject and palette. The quiz loads the same catalog for everyone. Local rules in `frontend/lib/vision.ts` compose eight distinct photos from the selected themes, quiz goals, stage and scenario settings. The main wish suggests an initial aesthetic. A per-board variation changes the arrangement and supporting photos.
 
@@ -62,8 +68,8 @@ Never use NEXT_PUBLIC_ for credentials. Gemini usage may be billable under your 
 
 ## Architecture and privacy
 
-- The nickname is only used for on-screen personalization. Optional tab storage includes nickname, choices, progress, outlook, scratch state, board decisions and edits. Delete session clears the app state and session key. Disabling saving clears the stored copy.
-- The quiz in `frontend/lib/quiz.ts` validates the nine single selections. The local reveal in `frontend/lib/reveal.ts` combines those choices into an imagined story, wish explanations, illustrated moments, a short future-self note and a spoiler tied to the requested category. None of these need AI credentials.
+- The nickname is only used for on-screen personalization. Optional tab storage includes nickname, choices, progress, outlook, scratch state, board decisions, bingo marks and custom wording. Bingo edits stay in the tab and are excluded from server requests and exported images. Delete session clears the app state and session key. Disabling saving clears the stored copy.
+- The quiz in `frontend/lib/quiz.ts` validates the nine single selections. The local reveal in `frontend/lib/reveal.ts` combines those choices into an imagined story, wish explanations, illustrated moments, a future-self letter and a spoiler tied to the requested category. The localized stats and bingo suggestions come from `frontend/lib/play.ts`. None of these need AI credentials.
 - POST /api/scenario receives derived simulation settings and a seed. Each of the ten hypothetical numerical model inputs starts at three and becomes four when a related choice suggests a practice to explore. For example, a financial wish emphasizes expense planning. Calculation details show the contributing choices and weights. The model uses the same original structured input contract and fitted coefficients as before. Life stage, nickname and spoiler preference do not affect scores. These settings are illustrative assumptions. They do not measure the user's actual habits.
 - POST /api/narrative can supply six outlook reflections and twelve monthly prompts using Gemini. The quiz sends no nickname or free text. The provider receives the broad focus, indices and factor names. Invalid responses, missing credentials and timeouts use localized prompts. On-device mode bypasses both server POSTs. Initial page and asset loads still need a connection.
 - Sharing the separate score card includes a curated theme and three original indices. The copied link is always the public home page.
@@ -109,11 +115,11 @@ npm.cmd test
 npm.cmd run e2e
 ```
 
-Chrome is the default Playwright channel. Alternatively run `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Tests use sample data only. Browser captures are stored in the ignored .tools/screens directory. Do not run the browser suite against an account with a live paid key unless provider usage is intended. Native sharing and the unsupported-file fallback are checked with browser stubs. The browser suite saves scaled previews of both vision board formats and replacement results under .tools/screens.
+Chrome is the default Playwright channel. Alternatively run `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Tests use sample data only. Browser captures are stored in the ignored .tools/screens directory. Do not run the browser suite against an account with a live paid key unless provider usage is intended. Native sharing and the unsupported-file fallback are checked with browser stubs. Tests check 1,875 letter combinations, scratch coverage with mouse and touch, both board choices, language changes within a session and bingo edits. The browser suite saves scaled previews of both vision board formats and replacement results under .tools/screens.
 
 ## Deployment
 
-1. Set the Vercel project root to frontend and select Next.js with the package build script. The initial Vercel deployment used Node 26 and the local checks used Node 22. From frontend run `npx vercel login` followed by `npx vercel deploy --project futurelens --prod --verify`. Confirm the project and account shown. The frontend can run independently with its fitted estimator.
+1. For Git deployments, set the Vercel project Root Directory to `frontend`, select Next.js with the package build script and verify that the Production Branch is `main`. Push the intended commit to that branch and check the Production deployment source SHA and build logs. For manual CLI deployment, use the app directory as the project root with the corresponding project settings. The initial Vercel deployment used Node 26 and the local checks used Node 22. From frontend run `npx vercel login` followed by `npx vercel deploy --project futurelens --prod --verify`. Confirm the project and account shown. The frontend can run independently with its fitted estimator.
 2. Optionally connect this repository as a Render Blueprint using render.yaml. Set ALLOWED_ORIGINS to the frontend HTTPS origin. The backend Dockerfile uses the supplied trusted bundle and listens on PORT. For local Docker testing run `docker build -t futurelens-api backend` followed by `docker run --rm -p 8000:8000 futurelens-api`. Check GET /health for synthetic-linear-v1.
 3. Add the API origin as ML_BACKEND_URL and optional Gemini settings in Vercel server environment variables. Redeploy. Verify the HTTPS landing page, full quiz, model source and a downloaded card. A sleeping Python service may trigger fallback when its first response takes more than 2.4 seconds.
 4. Roll back by promoting the previous working Vercel deployment. Unset ML_BACKEND_URL or GEMINI_API_KEY and redeploy to isolate an external outage.

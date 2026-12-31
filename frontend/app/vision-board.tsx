@@ -134,9 +134,9 @@ export default function VisionBoard({ board, changeBoard, priorities, steady, la
         <h2>{words.theme}</h2>
         <p>
           {t(
-            "Tap any photo to replace it.",
-            "किसी भी चित्र को बदलने के लिए उसे चुनें।",
-            "Photo badalne ke liye usse tap karein.",
+            "An imagined year. Tap any photo to replace it.",
+            "एक काल्पनिक साल। किसी भी चित्र को बदलने के लिए उसे चुनें।",
+            "Ek imaginary saal. Photo badalne ke liye usse tap karein.",
           )}
         </p>
       </div>
@@ -223,8 +223,8 @@ export default function VisionBoard({ board, changeBoard, priorities, steady, la
             "Sirf yeh preview share hoga. Goals ka andaaza lag sakta hai. Jawaab, note aur scores image mein nahi hain.",
           )}
         </small>
-        <a href="#outlook">
-          {t("Your outlook", "आपकी झलक", "Aapki jhalak")} <ArrowDown size={17} />
+        <a href="#stats">
+          {t("Your 2027 Stats", "आपके 2027 के आँकड़े", "Aapke 2027 Stats")} <ArrowDown size={17} />
         </a>
       </div>
       <dialog ref={dialog} aria-labelledby="replace-title" onClose={() => edit(null)}>

@@ -466,33 +466,6 @@ input[type="checkbox"] {
 .loading button {
   margin: 15px;
 }
-.orbit,
-.still {
-  position: relative;
-  margin: 30px auto;
-  display: grid;
-  place-items: center;
-  color: var(--gold);
-  height: 130px;
-  width: 130px;
-  border: 1px solid;
-  border-radius: 50%;
-  box-shadow: 0 0 60px #dca6ff55;
-}
-.orbit:after {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  border: 2px solid transparent;
-  border-top-color: var(--lilac);
-  border-radius: 50%;
-  animation: spin 1.4s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 article {
   width: min(90%, 1030px);
   margin: auto;
