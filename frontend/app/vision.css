@@ -1,0 +1,211 @@
+.priorities,
+.moods,
+.formats,
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.priorities,
+.gallery {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.priorities {
+  margin-top: 16px;
+}
+.priorities button,
+.moods button,
+.formats button,
+.gallery button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #121631 center / cover;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.priorities button {
+  aspect-ratio: 1.38;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+.priorities span {
+  width: 100%;
+  padding: 42px 8px 12px;
+  background: linear-gradient(transparent, #090717de);
+}
+.priorities b,
+.moods b {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--bg);
+}
+.moods button {
+  display: block;
+  padding-bottom: 10px;
+}
+.moods span {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  aspect-ratio: 2.35;
+  margin-bottom: 10px;
+}
+.moods i {
+  background: center / cover;
+}
+.moods i:first-child {
+  grid-row: span 2;
+}
+:is(.moods, .priorities, .formats, .gallery)
+  button:is([aria-pressed="true"], :hover:not(:disabled)) {
+  border-color: var(--gold);
+  outline: 1px solid var(--gold);
+  color: var(--gold);
+}
+.vision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  column-gap: 7%;
+  padding: 26px 3% 72px;
+  align-items: center;
+}
+.vision-title {
+  align-self: end;
+}
+.vision-title .eyebrow {
+  margin-bottom: 12px;
+}
+.vision-title h2 {
+  margin-bottom: 14px;
+  font-style: italic;
+  color: var(--lilac);
+}
+.artwork {
+  position: relative;
+  grid-area: 1 / 1 / 3 / 2;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  box-shadow: 0 20px 75px #040511a3;
+  background: #14132a;
+}
+.artwork canvas {
+  border-radius: 0;
+  border: 0;
+  max-width: none;
+}
+.artwork button {
+  position: absolute;
+}
+.artwork > button:focus-visible,
+.artwork > button:hover {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 4px #180d3040;
+}
+.artwork > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.studio {
+  align-self: start;
+}
+.studio h3 {
+  margin: 24px 0 12px;
+  font-size: 15px;
+}
+.studio .moods {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.studio .moods span {
+  aspect-ratio: 1.45;
+}
+.studio .moods button {
+  font-size: 12px;
+}
+.formats button {
+  padding: 10px 4px;
+  text-align: left;
+}
+.formats small {
+  font-size: 12px;
+}
+.studio .actions {
+  justify-content: flex-start;
+  gap: 24px;
+  margin-bottom: 15px;
+}
+.studio > small {
+  font-size: 13px;
+}
+.studio > a {
+  margin-top: 14px;
+  color: var(--gold);
+}
+.gallery button {
+  aspect-ratio: 1;
+}
+.vision dialog {
+  width: min(92%, 570px);
+}
+@media (max-width: 800px) {
+  .vision {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0 48px;
+  }
+  .vision-title,
+  .studio {
+    align-self: center;
+    width: min(100%, 460px);
+  }
+  .vision-title {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .vision-title .eyebrow,
+  .studio .actions {
+    justify-content: center;
+  }
+  .artwork {
+    max-width: 345px;
+  }
+  .studio > a {
+    display: flex;
+  }
+}
+@media (max-width: 480px) {
+  .priorities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .priorities button {
+    aspect-ratio: 1.45;
+  }
+  .studio .moods button {
+    font-size: 11px;
+  }
+  .studio .moods span {
+    aspect-ratio: 1;
+  }
+  .studio .actions {
+    gap: 12px;
+  }
+  .formats button {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .studio .primary {
+    padding-inline: 15px;
+  }
+}

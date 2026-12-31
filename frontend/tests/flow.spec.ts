@@ -40,10 +40,9 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
   await expect(page.locator("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator(".hero .primary").click();
-  for (let i = 0; i < 12; i++) {
-    await page.getByRole("radio").nth(2).check();
-    await page.locator(".question .primary").click();
-  }
+  await page.locator(".nickname").fill("Ari");
+  await page.locator(".nickname").press("Enter");
+  for (let i = 1; i < 9; i++) await page.locator(".choices button").nth(2).click();
   await page.route(
     "**/api/scenario",
     async (route) => {
@@ -52,13 +51,29 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
     },
     { times: 1 },
   );
-  await page.locator(".question .primary").click();
+  await page.locator(".choices button").last().click();
   await page.locator(".loading").getByText("Cancel").click();
-  await expect(page.locator("textarea")).toBeVisible();
-  await page.locator(".note input").first().check();
+  await expect(page.locator(".choices button").last()).toHaveAttribute("aria-pressed", "true");
   await page.locator(".question .primary").click();
   await page.getByText("Skip animation").click();
   await expect(page.locator(".unveil")).toHaveCount(0);
+  await expect(page.locator("#board-offer")).toHaveCount(0);
+  const scratch = page.locator(".scratch canvas");
+  await scratch.scrollIntoViewIfNeeded();
+  const box = (await scratch.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 10, box.y + 40, { steps: 12 });
+  await page.mouse.up();
+  await expect(scratch).toHaveCount(0);
+  await page.getByText("Yes, create mine").click();
+  await page.locator(".priorities button").first().click();
+  await page.getByText("Create my board").click();
+  await page.locator(".studio .actions button").last().click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-shared",
+    "FutureLens-2027-wallpaper.png undefined",
+  );
   await page.locator("#keepsake .primary").click();
   await expect(page.locator("body")).toHaveAttribute("data-shared", /FutureLens-2027.png .*\/$/);
   await page.locator("#keepsake .actions button").last().click();
@@ -72,6 +87,9 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
 });
 for (const lang of ["en", "hi", "mix"]) {
   test("guest in " + lang, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => false });
+    });
     const errors: string[] = [],
       sent: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -89,37 +107,94 @@ for (const lang of ["en", "hi", "mix"]) {
           : { width: 390, height: 844 },
     );
     await page.goto("/");
-    await page.locator("select").selectOption(lang);
+    await page.locator("header select").selectOption(lang);
     await page.locator(".hero .primary").click();
     await page.locator(".save input").first().check();
     await page.locator(".question .primary").click();
     await expect(page.locator("main").getByRole("alert")).toBeVisible();
-    await page.getByRole("radio").first().focus();
-    await page.keyboard.press("Space");
+    const name = ["Ari", "मीरा", "Riya"][["en", "hi", "mix"].indexOf(lang)];
+    const profile = ["en", "hi", "mix"].indexOf(lang);
+    await page.locator(".nickname").fill(" ".repeat(4));
     await page.locator(".question .primary").click();
+    await expect(page.locator("main").getByRole("alert")).toBeVisible();
+    await page.locator(".nickname").fill("x".repeat(60));
+    expect((await page.locator(".nickname").inputValue()).length).toBe(40);
+    await page.locator(".nickname").fill(name);
+    if (lang === "hi") await page.locator(".question input[type=checkbox]").last().check();
+    await page.locator(".question .primary").click();
+    await page.locator(".choices button").last().press("Space");
     await page.locator(".question .actions button").first().click();
-    await expect(page.getByRole("radio").first()).toBeChecked();
-    await page.locator(".question .primary").click();
+    await expect(page.locator(".choices button").last()).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await expect(page.locator("progress")).toHaveAttribute("value", "2");
     await snap(page, "quiz" + lang);
-    for (let i = 1; i < 12; i++) {
-      await page
-        .getByRole("radio")
-        .nth(i >= 7 && i <= 10 ? -1 : 1)
-        .check();
-      await page.locator(".question .primary").click();
-    }
-    await page.locator("textarea").fill("x".repeat(600));
-    expect((await page.locator("textarea").inputValue()).length).toBe(500);
-    await page.locator("textarea").fill("secret-test-word music");
-    if (lang === "hi") await page.locator(".note input").first().check();
     if (lang === "mix") await page.route("**/api/scenario", (route) => route.abort());
-    await page.locator(".question .primary").click();
-    await expect(page.locator(".letter")).toBeVisible();
-    expect(sent.join("")).not.toContain("secret-test-word");
+    const answers = [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [1, 2, 1, 2, 3, 2, 3, 2, 1],
+      [2, 4, 4, 4, 4, 1, 2, 3, 3],
+    ][profile];
+    for (let i = 1; i < 10; i++) {
+      await expect(page.locator("progress")).toHaveAttribute("value", String(i + 1));
+      await expect(page.locator("progress")).toHaveAttribute("max", "10");
+      await expect(
+        page.locator(".question input, .question textarea, .question select"),
+      ).toHaveCount(0);
+      const options = page.locator(".choices button");
+      await expect(options).toHaveCount(5);
+      await options.nth(answers[i - 1]).click();
+    }
+    await expect(page.locator("#story")).toContainText(name);
+    await expect(page.locator("#roll img")).toHaveCount(4);
+    await expect(page.locator("#story + #wishes + #roll + #letter + #spoiler")).toBeVisible();
+    expect((await page.locator(".letter").innerText()).split(/\s+/).length).toBeLessThanOrEqual(45);
+    expect(sent.join("")).not.toContain(name);
     if (lang === "hi") expect(sent.length).toBe(0);
     await snap(page, "result" + lang);
+    await page.locator("#wishes").scrollIntoViewIfNeeded();
+    await snap(page, "wishes" + lang);
+    await page.locator("#roll").scrollIntoViewIfNeeded();
+    await snap(page, "roll" + lang);
+    await expect(page.locator("#board-offer,.priorities,#vision,#outlook")).toHaveCount(0);
+    await page.locator("#spoiler").scrollIntoViewIfNeeded();
+    await snap(page, "scratch" + lang);
+    await page.locator("#spoiler button").press("Enter");
+    await expect(page.locator("#board-offer")).toBeVisible();
+    await expect(page.locator(".priorities,#vision")).toHaveCount(0);
+    await page.locator("#board-offer .primary").click();
+    await expect(page.locator("#vision")).toHaveCount(0);
+    await expect(page.locator("#board-offer .primary")).toBeDisabled();
+    const choices = page.locator(".priorities button");
+    for (const index of [[0, 1, 3], [2, 4], [5]][profile]) await choices.nth(index).click();
+    if (!profile) {
+      await expect(choices.nth(4)).toBeDisabled();
+      await choices.nth(3).click();
+      await expect(choices.nth(4)).toBeEnabled();
+      await choices.nth(3).click();
+    }
+    await page.locator("#board-offer .primary").click();
+    await expect(page.locator(".artwork > button")).toHaveCount(8);
+    await page.locator("#vision").scrollIntoViewIfNeeded();
+    await snap(page, "board" + lang);
+    const originalTiles = await page
+      .locator(".artwork > button")
+      .evaluateAll((items) => items.map((x) => x.getAttribute("aria-label")));
+    await captureBoard(page, lang, 1920);
+    await page.locator(".formats button").last().click();
+    await captureBoard(page, lang, 1350);
+    await page.locator(".artwork > button").nth(6).click();
+    await page.locator(".gallery button").first().click();
+    await expect(page.locator(".artwork > button")).toHaveCount(8);
+    const editedTiles = await page
+      .locator(".artwork > button")
+      .evaluateAll((items) => items.map((x) => x.getAttribute("aria-label")));
+    expect(editedTiles.filter((x, i) => x !== originalTiles[i])).toHaveLength(1);
+    await page.locator(".studio .moods button").last().click();
+    await expect(page.locator(".studio .moods button").last()).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await captureBoard(page, lang + "-edited", 1350, true);
     await expect(page.locator(".dimensions details")).toHaveCount(6);
     await expect(page.locator(".timeline button")).toHaveCount(12);
     await page.locator(".timeline button").nth(5).click();
@@ -142,7 +217,11 @@ for (const lang of ["en", "hi", "mix"]) {
     await png.resize(360).toFile(shots + "card" + lang + ".png");
     await page.reload();
     await expect(page.locator(".letter")).toBeVisible();
-    await page.locator("select").selectOption(lang === "en" ? "hi" : "en");
+    await expect(page.locator(".studio .moods button").last()).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.locator("header select").selectOption(lang === "en" ? "hi" : "en");
     await expect(page.locator(".letter")).toBeVisible();
     await page.locator(".brand").click();
     await page.locator(".hero .primary").click();
@@ -153,4 +232,41 @@ for (const lang of ["en", "hi", "mix"]) {
     expect(await page.evaluate(() => sessionStorage.getItem("futurelens-v1"))).toBeNull();
     expect(errors).toEqual([]);
   });
+}
+
+test("decline board and change the spoiler from results", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".hero .primary").click();
+  await page.locator(".nickname").fill("Kira");
+  await page.locator(".question input[type=checkbox]").last().check();
+  await page.locator(".question .primary").click();
+  for (let i = 0; i < 9; i++) await page.locator(".choices button").first().click();
+  await expect(page.locator("#spoiler h2")).toHaveText("My Biggest Achievement");
+  await page.getByText("Edit answers").click();
+  await expect(page.locator("progress")).toHaveAttribute("value", "10");
+  await page.locator(".choices button").nth(1).click();
+  await expect(page.locator("#spoiler h2")).toHaveText("My Love Story");
+  await page.locator("#spoiler button").click();
+  await expect(page.locator(".scratch")).toContainText("samosa");
+  await page.getByText("Not now").click();
+  await expect(page.locator("#vision, .priorities, .moods")).toHaveCount(0);
+  await expect(page.locator(".timeline button")).toHaveCount(12);
+  await expect(page.locator("#keepsake")).toBeVisible();
+  await page.locator("#board-offer button").click();
+  await expect(page.locator(".priorities")).toBeVisible();
+});
+
+async function captureBoard(page: Page, name: string, height: number, share = false) {
+  const pending = page.waitForEvent("download", { timeout: 10000 });
+  await page
+    .locator(".studio .actions button")
+    .nth(share ? 1 : 0)
+    .click();
+  const file = await pending;
+  await file.saveAs(shots + "full-" + name + height + ".png");
+  const image = sharp(await file.path());
+  const meta = await image.metadata();
+  expect([meta.format, meta.width, meta.height]).toEqual(["png", 1080, height]);
+  expect(meta.exif).toBeUndefined();
+  await image.resize(400).toFile(shots + "vision-" + name + height + ".png");
 }

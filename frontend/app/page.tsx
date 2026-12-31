@@ -16,37 +16,54 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { z } from "zod";
-import {
-  languages,
-  Lang,
-  questions,
-  answersSchema,
-  Answers,
-  Result,
-  scenarioSchema,
-  simulate,
-} from "../lib/engine";
+import { languages, Lang, Result, scenarioSchema, simulate } from "../lib/engine";
 import { copy } from "../lib/copy";
 import { brief, responseSchema, template } from "../lib/story";
+import { boardSchema, moods, topics, photo, prioritiesSchema } from "../lib/vision";
+import { quizSchema, fields, nickname, scenarioInputs, type Quiz } from "../lib/quiz";
 import Results from "./results";
 
 const key = "futurelens-v1";
 const session = z.strictObject({
   lang: z.enum(languages),
-  answers: answersSchema.partial(),
-  step: z.number().int().min(0).max(12),
+  name: z.string().max(40),
+  choices: quizSchema.partial(),
+  step: z.number().int().min(0).max(9),
+  revealed: z.boolean(),
+  boardState: z.enum(["ask", "choose", "skip", "ready"]),
+  priorities: prioritiesSchema.optional(),
+  draft: prioritiesSchema.optional(),
+  board: boardSchema.optional(),
   view: z.enum(["home", "quiz", "result"]),
+  local: z.boolean(),
   result: scenarioSchema.optional(),
   stories: z.partialRecord(z.enum(languages), responseSchema),
 });
 type Session = z.infer<typeof session>;
-const initial: Session = { lang: "en", step: 0, view: "home", answers: {}, stories: {} };
+const initial: Session = {
+  lang: "en",
+  name: "",
+  choices: {},
+  step: 0,
+  view: "home",
+  local: false,
+  revealed: false,
+  boardState: "ask",
+  stories: {},
+};
 function restore(): Session {
   try {
     const data = session.parse(JSON.parse(sessionStorage.getItem(key) || "null"));
-    if (data.view === "result" && (!data.result || !data.stories[data.lang])) return initial;
-    if (data.result) answersSchema.parse(data.answers);
-    if (questions.slice(0, data.step).some((q) => data.answers[q] === undefined)) return initial;
+    if (data.step || data.result) nickname.parse(data.name);
+    if (data.step > 1 && fields.slice(0, data.step - 1).some((k) => data.choices[k] === undefined))
+      return initial;
+    if (data.view === "result" && !data.result) return initial;
+    if (data.result) {
+      quizSchema.parse(data.choices);
+      if (!data.stories[data.lang]) return initial;
+      if (data.boardState === "ready" && !data.board) return initial;
+      if (data.board && !data.priorities) return initial;
+    }
     return data;
   } catch {
     return initial;
@@ -94,9 +111,6 @@ async function request(path: string, body: unknown, cancel: AbortSignal, ms: num
 export default function Page() {
   const [state, setState] = useState(initial);
   const [remember, save] = useState(false);
-  const [text, write] = useState("");
-  const [consent, allow] = useState(false);
-  const [local, setLocal] = useState(false);
   const [busy, status] = useState(0);
   const [animate, motion] = useState(false);
   const [panel, open] = useState<"privacy" | "how" | "erase" | "restart" | null>(null);
@@ -104,14 +118,24 @@ export default function Page() {
   const dialog = useRef<HTMLDialogElement>(null);
   const task = useRef<AbortController | null>(null);
   const main = useRef<HTMLElement>(null);
-  const { lang, step, answers, view, result, stories } = state;
+  const { lang, step, name, choices, view, result, stories, local } = state;
   const c = copy(lang),
     { t } = c;
   const home = view === "home",
-    q = questions[step],
-    value = q ? answers[q] : undefined;
+    field = fields[step - 1],
+    value = choices[field];
   const update = (patch: Partial<Session>) => setState((prev) => ({ ...prev, ...patch }));
   useEffect(() => {
+    // Fetch the same local set for everyone, independent of their answers.
+    // Keep the originals available for editing after connectivity drops.
+    const catalog = moods.flatMap((mood) =>
+      topics.map((topic) => {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.src = photo(mood, topic);
+        return image;
+      }),
+    );
     queueMicrotask(() => {
       const data = restore();
       if (data !== initial) {
@@ -119,7 +143,10 @@ export default function Page() {
         save(true);
       }
     });
-    return () => task.current?.abort();
+    return () => {
+      catalog.length = 0;
+      task.current?.abort();
+    };
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang === "mix" ? "hi-Latn" : lang;
@@ -147,37 +174,20 @@ export default function Page() {
   }
   function reset() {
     forget();
-    write("");
-    allow(false);
     invalid(false);
-    setLocal(false);
     motion(false);
     setState(panel === "restart" ? { ...initial, lang, view: "quiz" } : initial);
     open(null);
   }
-  function choose(v: string | number | null) {
-    invalid(false);
-    update({ answers: { ...answers, [q]: v }, result: undefined, stories: {} });
-  }
   function switchLanguage(next: Lang) {
-    if (view === "result" && result && !stories[next]) {
-      const story = template(brief(next, answersSchema.parse(answers), result.indices, text));
+    if (result && !stories[next]) {
+      const a = scenarioInputs(quizSchema.parse(choices));
+      const story = template(brief(next, a, result.indices, ""));
       update({ lang: next, stories: { ...stories, [next]: { source: "template", story } } });
     } else update({ lang: next });
   }
-  async function reveal() {
-    const validated = answersSchema.safeParse(answers);
-    if (!validated.success) {
-      update({
-        step: Math.max(
-          0,
-          questions.findIndex((k) => k === validated.error.issues[0].path[0]),
-        ),
-      });
-      invalid(true);
-      return;
-    }
-    const a = validated.data;
+  async function reveal(quiz: Quiz) {
+    const a = scenarioInputs(quiz);
     const controller = new AbortController(),
       signal = controller.signal;
     task.current = controller;
@@ -197,7 +207,7 @@ export default function Page() {
       }
     if (signal.aborted) return;
     status(2);
-    const summary = brief(lang, a, outcome.indices, text, consent && ai);
+    const summary = brief(lang, a, outcome.indices, "");
     let narrative: z.infer<typeof responseSchema> = {
       source: "template",
       story: template(summary),
@@ -206,32 +216,45 @@ export default function Page() {
       try {
         narrative = responseSchema.parse(await request("narrative", summary, signal, 13500));
       } catch {
-        /* Keep the local letter. */
+        /* Keep the local outlook. */
       }
     if (signal.aborted) return;
-    update({ view: "result", result: outcome, stories: { [lang]: narrative } });
+    update({
+      view: "result",
+      result: outcome,
+      choices: quiz,
+      stories: { [lang]: narrative },
+    });
     status(0);
     task.current = null;
   }
-  function next() {
-    if (step === 12) {
-      void reveal();
-      return;
+  function next(option = value) {
+    if (busy) return;
+    if (!step) {
+      const parsed = nickname.safeParse(name);
+      if (!parsed.success) {
+        invalid(true);
+        return;
+      }
+      update({ name: parsed.data, step: 1 });
+    } else {
+      if (option === undefined) {
+        invalid(true);
+        return;
+      }
+      const selected = { ...choices, [field]: option };
+      update({ choices: selected, step: Math.min(9, step + 1) });
+      if (step === 9) void reveal(quizSchema.parse(selected));
     }
-    if (value === undefined) {
-      invalid(true);
-      return;
-    }
-    update({ step: step + 1 });
     invalid(false);
   }
   const active = stories[lang];
   const label = t("Language", "भाषा", "Bhasha");
   const skipAnim = t("Skip animation", "एनिमेशन छोड़ें", "Animation skip karein");
   const storage = t(
-    "Save progress in this tab until it closes. Your optional note stays out of storage.",
-    "टैब बंद होने तक प्रगति सहेजें। अतिरिक्त नोट सहेजा नहीं जाएगा।",
-    "Tab band hone tak progress save karein. Personal note save nahi hoga.",
+    "Save my nickname, choices and results in this tab until it closes.",
+    "टैब बंद होने तक मेरा नाम, चुनाव और नतीजे सहेजें।",
+    "Tab band hone tak naam, choices aur results save karein.",
   );
   return (
     <div className={"shell " + (home ? "landing" : view) + (busy ? " busy" : "")} data-lang={lang}>
@@ -288,8 +311,8 @@ export default function Page() {
               onClick={() => update({ view: result ? "result" : "quiz" })}
             >
               {result
-                ? t("Return to my letter", "मेरा ख़त देखें", "Mera khat dekhein")
-                : Object.keys(answers).length
+                ? t("Return to my 2027", "मेरा 2027 देखें", "Mera 2027 dekhein")
+                : name
                   ? t("Continue my journey", "आगे बढ़ें", "Aage badhein")
                   : c.explore}
               <ArrowRight />
@@ -310,7 +333,11 @@ export default function Page() {
             <h1 role="status">
               {busy === 1
                 ? t("Exploring your paths…", "संभावनाएँ देख रहे हैं…", "Raaste dekh rahe hain…")
-                : t("Writing your letter…", "ख़त लिख रहे हैं…", "Khat likh rahe hain…")}
+                : t(
+                    "Imagining your year…",
+                    "साल की कल्पना कर रहे हैं…",
+                    "Saal ki jhalak bana rahe hain…",
+                  )}
             </h1>
             {animate && <button onClick={() => motion(false)}>{skipAnim}</button>}
             <button
@@ -325,118 +352,56 @@ export default function Page() {
         ) : view === "quiz" ? (
           <section className="question" key={step}>
             <div className="counter" aria-live="polite">
-              {step === 12
-                ? t("Optional reflection", "वैकल्पिक विचार", "Optional note")
-                : t("Question", "सवाल", "Sawaal") +
-                  " " +
-                  String(step + 1).padStart(2, "0") +
-                  " / 12"}
-              <progress
-                aria-label={t("Progress", "प्रगति", "Progress")}
-                max="12"
-                value={Math.min(step + 1, 12)}
-              />
+              {t("Question", "सवाल", "Sawaal") + " " + String(step + 1).padStart(2, "0") + " / 10"}
+              <progress aria-label={t("Progress", "प्रगति", "Progress")} max="10" value={step + 1} />
             </div>
             <h1 id="question">{c.prompts[step]}</h1>
-            {step === 12 ? (
-              <div className="note">
-                <p>
-                  {t(
-                    "Leave out names and contact details. Only broad themes are matched locally.",
-                    "नाम और संपर्क विवरण न लिखें। यहाँ सिर्फ़ मुख्य विषय पहचाने जाते हैं।",
-                    "Naam aur contact details na likhein. Yahin sirf broad themes match hote hain.",
-                  )}
-                </p>
-                <textarea
+            {step === 0 ? (
+              <>
+                <input
+                  className="nickname"
                   aria-labelledby="question"
-                  value={text}
-                  maxLength={500}
-                  onChange={(e) => write(e.target.value.slice(0, 500))}
+                  type="text"
+                  autoComplete="off"
+                  placeholder={t("Name or nickname", "नाम या उपनाम", "Naam ya nickname")}
+                  maxLength={40}
+                  value={name}
+                  onChange={(e) => {
+                    invalid(false);
+                    update({ name: e.target.value.slice(0, 40) });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) next();
+                  }}
                 />
-                <small>{text.length} / 500</small>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={local}
-                    onChange={(e) => {
-                      setLocal(e.target.checked);
-                      allow(false);
-                    }}
-                  />
+                <small>
                   {t(
-                    "Stay on this device and use a local letter.",
-                    "इसी डिवाइस पर ख़त तैयार करें।",
-                    "Isi device par khat banaayein.",
+                    "Your name stays in this tab and off shared images.",
+                    "नाम इसी टैब में रहेगा। साझा चित्र में नहीं दिखेगा।",
+                    "Naam isi tab mein rahega. Share image par nahi dikhega.",
                   )}
-                </label>
-                {!local && (
-                  <p>
-                    {t(
-                      "Otherwise your ratings go to our server. Gemini may write from the summary and broad theme.",
-                      "अन्यथा अंक सर्वर पर जाएँगे। Gemini सारांश और विषय से ख़त लिख सकता है।",
-                      "Warna ratings server par jaayengi. Gemini summary aur theme se likh sakta hai.",
-                    )}
-                  </p>
-                )}
-                {text.trim() && !local && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => allow(e.target.checked)}
-                    />
-                    {t(
-                      "Also send my note to Gemini if available.",
-                      "उपलब्ध होने पर मेरा नोट भी Gemini को भेजें।",
-                      "Agar available ho toh mera note bhi Gemini ko bhejein.",
-                    )}
-                  </label>
-                )}
-              </div>
+                </small>
+              </>
             ) : (
-              <div
-                className={"choices " + (step === 0 || step === 11 ? "categories" : "")}
-                role="radiogroup"
-                aria-labelledby="question"
-              >
-                {c.options[step].map((option, i) => {
-                  const v = c.values[step][i];
-                  return (
-                    <label key={i} className={value === v ? "picked" : ""}>
-                      <input
-                        type="radio"
-                        name="answer"
-                        checked={value === v}
-                        onChange={() => choose(v)}
-                      />
-                      <span>{step === 0 || step === 11 ? String.fromCharCode(65 + i) : i + 1}</span>
-                      {option}
-                      {value === v && <Check size={18} />}
-                    </label>
-                  );
-                })}
-                {step >= 7 && step <= 10 && (
-                  <label className={value === null ? "picked" : ""}>
-                    <input
-                      type="radio"
-                      name="answer"
-                      checked={value === null}
-                      onChange={() => choose(null)}
-                    />
-                    <span>–</span>
-                    {step === 9 ? t("Not applicable", "लागू नहीं", "Laagu nahi") : c.skip}
-                    {value === null && <Check size={18} />}
-                  </label>
-                )}
+              <div className="choices" role="group" aria-labelledby="question">
+                {c.options[step].map((option, i) => (
+                  <button key={i} aria-pressed={value === i} onClick={() => next(i)}>
+                    <span aria-hidden="true">{String.fromCharCode(65 + i)}</span>
+                    {option}
+                    {value === i && <Check size={18} />}
+                  </button>
+                ))}
               </div>
             )}
             {error && (
               <p role="alert">
-                {t(
-                  "Choose an option to continue.",
-                  "आगे बढ़ने के लिए विकल्प चुनें।",
-                  "Aage badhne ke liye option chunein.",
-                )}
+                {step === 0
+                  ? t("Enter a name or nickname.", "नाम या उपनाम लिखें।", "Naam ya nickname likhein.")
+                  : t(
+                      "Choose an option to continue.",
+                      "आगे बढ़ने के लिए विकल्प चुनें।",
+                      "Ek option chunein.",
+                    )}
               </p>
             )}
             <div className="actions">
@@ -449,33 +414,69 @@ export default function Page() {
                 <ArrowLeft />
                 {c.back}
               </button>
-              <button className="primary" onClick={next}>
-                {step === 12 ? c.reveal : t("Next", "आगे", "Aage")}
-                <ArrowRight />
-              </button>
+              {(!step || value !== undefined) && (
+                <button className="primary" onClick={() => next()}>
+                  {step === 9 ? c.reveal : t("Next", "आगे", "Aage")} <ArrowRight />
+                </button>
+              )}
             </div>
             {step === 0 && (
-              <label className="save">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => (e.target.checked ? save(true) : forget())}
-                />
-                {storage}
-              </label>
+              <>
+                <label className="save">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => (e.target.checked ? save(true) : forget())}
+                  />
+                  {storage}
+                </label>
+                <label className="save">
+                  <input
+                    type="checkbox"
+                    checked={local}
+                    onChange={(e) => update({ local: e.target.checked })}
+                  />
+                  {t(
+                    "Stay on this device for all results.",
+                    "सभी नतीजे इसी डिवाइस पर बनाएँ।",
+                    "Saare results isi device par banaayein.",
+                  )}
+                </label>
+              </>
             )}
           </section>
         ) : result && active ? (
           <Results
             lang={lang}
             result={result}
-            answers={answers as Answers}
+            quiz={choices as Quiz}
+            name={name}
+            revealed={state.revealed}
+            reveal={() => update({ revealed: true })}
+            boardState={state.boardState}
+            priorities={state.priorities}
+            draft={state.draft}
+            board={state.board}
+            updateBoard={update}
             story={active.story}
             source={active.source}
             animate={animate}
             skip={() => motion(false)}
             skipLabel={skipAnim}
             restart={() => open("restart")}
+            edit={() =>
+              update({
+                view: "quiz",
+                step: 9,
+                stories: {},
+                result: undefined,
+                board: undefined,
+                priorities: undefined,
+                draft: undefined,
+                boardState: "ask",
+                revealed: false,
+              })
+            }
           />
         ) : null}
       </main>
@@ -489,7 +490,7 @@ export default function Page() {
             <LockKeyhole size={14} />
             {c.privacy}
           </button>
-          {(!home || remember || Object.keys(answers).length > 0) && !busy && (
+          {(!home || remember || name) && !busy && (
             <button onClick={() => open("erase")}>
               <Trash2 size={14} />
               {c.erase}
@@ -513,18 +514,18 @@ export default function Page() {
         {panel === "how" ? (
           <p>
             {t(
-              "Choose twelve answers and add a thought if you like. Read one possible year in a letter, then change three habits to explore different paths. Scores illustrate weighted answers. They cannot tell you what will happen.",
-              "बारह सवालों के जवाब दें और चाहें तो एक विचार लिखें। ख़त में एक संभव साल पढ़ें और तीन आदतें बदलकर अलग रास्ते देखें। अंक जवाबों से बनते हैं। ये भविष्य नहीं बताते।",
-              "Baarah jawaab dein aur chahein toh ek note likhein. Khat mein ek possible saal dekhein. Teen habits badal kar aur raaste dekhein. Scores jawaabon se bante hain, future nahi bataate.",
+              "Enter a nickname, then tap one choice per question. Use Back to change a choice. Explore an imagined story, wishes and photos, then scratch for a fictional spoiler. A vision board is optional.",
+              "नाम लिखें और हर सवाल का एक जवाब चुनें। पीछे जाकर जवाब बदलें। कहानी, ख़्वाहिशों और तस्वीरों के बाद कार्ड रगड़ें। विज़न बोर्ड वैकल्पिक है।",
+              "Naam likhein aur har sawaal ka ek jawaab chunein. Back se badal sakte hain. Story, wishes aur tasveeron ke baad card scratch karein. Board optional hai.",
             )}
           </p>
         ) : panel === "privacy" ? (
           <>
             <p>
               {t(
-                "No account or tracking. With your permission this tab remembers answers and letters until closed. Your note is held in memory only. By default our server processes the quiz and may send scores, broad themes and factor names to Gemini. Sending the note requires separate consent. A generated letter may reflect it. Choose on-device mode before opening the letter to keep everything local. Sharing uses a fixed theme and three indices only.",
-                "कोई खाता या ट्रैकिंग नहीं। अनुमति पर टैब बंद होने तक जवाब और ख़त सहेजे जाते हैं। नोट सिर्फ़ मेमोरी में रहता है। सर्वर जवाबों पर काम करता है और अंक, विषय और कारकों के नाम Gemini को भेज सकता है। नोट के लिए अलग अनुमति चाहिए। ख़त में इसकी झलक हो सकती है। सब निजी रखने के लिए डिवाइस पर ख़त बनाएँ। सिर्फ़ तय विषय और तीन अंक साझा होते हैं।",
-                "Koi tracking nahi. Permission par tab band hone tak answers aur khat save hote hain. Note sirf memory mein rehta hai. Server quiz process karke scores, themes aur factors Gemini ko bhej sakta hai. Note ke liye alag permission chahiye. Khat mein uski jhalak ho sakti hai. Sab local rakhne ke liye device mode chunein. Sirf fixed theme aur teen scores share hote hain.",
+                "Your nickname stays in this tab. Unless you choose on-device results, our server processes scenario settings derived from your choices. Gemini may receive a broad focus and simulated scores for the outlook. Board photos and phrases may suggest your interests. The separate score card includes three indices. Delete session clears saved results.",
+                "नाम इसी टैब में रहता है। डिवाइस मोड के बाहर सर्वर आपके चुनाव से बने काल्पनिक मान लेता है। Gemini को मुख्य विषय और अंक मिल सकते हैं। बोर्ड से आपकी पसंद का संकेत मिल सकता है। अलग कार्ड पर तीन अंक हैं। सत्र मिटाने से नतीजे हटते हैं।",
+                "Naam isi tab mein rehta hai. Device mode ke baahar server ko choices se bani settings milti hain. Gemini ko broad focus aur scores mil sakte hain. Board se interests ka andaaza lag sakta hai. Alag card par teen scores hain. Session mitaane se results hatenge.",
               )}
             </p>
             <label className="save">
@@ -540,9 +541,9 @@ export default function Page() {
           <>
             <p>
               {t(
-                "This clears all answers and letters from this tab.",
-                "इस टैब से सारे जवाब और ख़त मिट जाएँगे।",
-                "Is tab ke saare jawaab aur khat mit jaayenge.",
+                "This clears your nickname, choices and results from this tab.",
+                "इस टैब से नाम, जवाब और नतीजे मिट जाएँगे।",
+                "Is tab ke naam, jawaab aur results mit jaayenge.",
               )}
             </p>
             <div className="actions">

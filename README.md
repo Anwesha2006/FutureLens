@@ -2,9 +2,19 @@
 
 [Open the production app](https://futurelens-two.vercel.app) · Deployed December 31, 2026 (India).
 
-The release uses the fitted model inside Next.js and the multilingual personalized letter templates. Gemini and a separate Python host are optional. The Vercel project is named `futurelens`. A CLI deployment does not configure continuous deployment from Git.
+The workspace uses the fitted model inside Next.js and multilingual, answer-based stories. The link above points to the earlier release. Gemini and a separate Python host are optional. The Vercel project is named `futurelens`. A CLI deployment does not configure continuous deployment from Git.
 
-Explore an imagined 2027 through twelve questions and an optional note. The letter, six indices, monthly prompts and habit simulator support English, Hindi and Hinglish. A landing link and a 1080 × 1920 PNG can be shared without creating a public result.
+Explore an imagined 2027 through ten questions in English, Hindi or Hinglish. Type a nickname, then tap one of five choices on each of nine screens. Back returns to a previous answer. Edit answers reopens the final question with all choices retained and clears the old reveal, including any board.
+
+## Results and optional board
+
+The story, three wishes, four imagined camera-roll moments and brief note come first. Scratch with a pointer or touch, or use the keyboard-accessible reveal button to uncover one fictional spoiler. Choose **Not now** to go directly to six outlooks, monthly reflections, alternate scenarios, the habit simulator and score card. The board can be added later. Choosing **Yes, create mine** opens a separate picker for one to three themes. Board generation starts only on confirmation.
+
+The 36 original images in `frontend/public/vision` were generated for FutureLens with OpenAI image generation, cropped into independent WebP files and categorized by subject and palette. The quiz loads the same catalog for everyone. Local rules in `frontend/lib/vision.ts` compose eight distinct photos from the selected themes, quiz goals, stage and scenario settings. The main wish suggests an initial aesthetic. A per-board variation changes the arrangement and supporting photos.
+
+Tap a photo to choose another scene. Switching aesthetics swaps palettes while retaining subjects. The preview and export use the same canvas. Choose a 1080 × 1920 wallpaper or 1080 × 1350 Instagram portrait. Native sharing sends only the PNG and falls back to downloading it when file sharing is unavailable. Canceling the share sheet does not start a download.
+
+The renderer takes a validated image selection, layout and curated wording. It never draws the note, raw answers, letter, scores, or identifying details. The imagery and phrases may suggest interests, so review the preview before sharing. Opt-in tab storage includes the composition and edits. The separate legacy score card still includes three indices.
 
 ## Run locally
 
@@ -52,11 +62,11 @@ Never use NEXT_PUBLIC_ for credentials. Gemini usage may be billable under your 
 
 ## Architecture and privacy
 
-- frontend/app holds the single-page guest journey, opt-in per-tab session, accessible modal dialogs, results, simulator and Canvas export. The note stays in memory. Reloading restores quiz choices and finished letters only when the user enables saving. Unchecking saving clears the stored copy. Delete session clears app state and the session key.
-- frontend/lib/engine.ts matches broad themes locally with English, Devanagari and Roman Hindi expressions. Theme matching is limited and can miss phrasing. No sensitive classification, analytics, database or login is used.
-- POST /api/scenario receives the twelve structured answers and seed. With no backend configured, Next applies the fitted coefficients in lib/linear.json. Both implementations check agreement with transparent rules. A missing, incompatible or failed service falls back to the rules. On-device mode bypasses both server POSTs. The already loaded page can complete a quiz offline. An initial page load still needs a connection.
-- POST /api/narrative accepts the validated brief defined in lib/story.ts. The Gemini adapter sends only profile focus, broad theme, indices, factor names and an optional redacted note with separate consent. Redaction is best effort. Do not enter private details. Provider and hosting retention policies apply. A saved generated letter could reflect a consented note. Turning off remote processing keeps all inputs on the device.
-- Gemini output has a restricted schema for prose, ordered reflections and monthly prompts. No generated score is accepted. Invalid content, unavailable credentials, errors and timeouts use a personalized template. The quiz remains usable if the API fails. Switching languages generates a local version and preserves the original. The share renderer uses a curated title from the focus category and three original indices. It cannot read the letter or note. A card can still reveal the broad focus and scores. The shared link is the public origin.
+- The nickname is only used for on-screen personalization. Optional tab storage includes nickname, choices, progress, outlook, scratch state, board decisions and edits. Delete session clears the app state and session key. Disabling saving clears the stored copy.
+- The quiz in `frontend/lib/quiz.ts` validates the nine single selections. The local reveal in `frontend/lib/reveal.ts` combines those choices into an imagined story, wish explanations, illustrated moments, a short future-self note and a spoiler tied to the requested category. None of these need AI credentials.
+- POST /api/scenario receives derived simulation settings and a seed. Each of the ten hypothetical numerical model inputs starts at three and becomes four when a related choice suggests a practice to explore. For example, a financial wish emphasizes expense planning. Calculation details show the contributing choices and weights. The model uses the same original structured input contract and fitted coefficients as before. Life stage, nickname and spoiler preference do not affect scores. These settings are illustrative assumptions. They do not measure the user's actual habits.
+- POST /api/narrative can supply six outlook reflections and twelve monthly prompts using Gemini. The quiz sends no nickname or free text. The provider receives the broad focus, indices and factor names. Invalid responses, missing credentials and timeouts use localized prompts. On-device mode bypasses both server POSTs. Initial page and asset loads still need a connection.
+- Sharing the separate score card includes a curated theme and three original indices. The copied link is always the public home page.
 - Routes bound input size to 4096 bytes, use no-store, and avoid retrying paid writes. Each Next endpoint permits twelve requests per minute per client per process on Vercel. Other hosts share a local bucket unless they supply a trusted proxy identity. For heavy traffic enforce distributed edge and provider limits. Direct request logs at a hosting platform are outside application storage.
 
 ## Reproducible simulation
@@ -76,7 +86,7 @@ Each feature contributes its weight multiplied by (rating − 1) / 4. Round the 
 
 A seeded 80/20 split precedes fitting imputation and regression in scikit-learn pipelines. MAE is mean absolute error on 2,000 held-out unrounded synthetic targets. Linear regression exactly recovers the linear design to reported precision. A dummy mean and 48-tree random forest serve as comparisons. Full metrics and library version are in backend/artifacts/metrics.json. These numbers provide no evidence of real-world forecasting accuracy. A simulation index is neither an event probability nor professional advice.
 
-Each alternate path starts with the same original answers. The seeded generator advances in learning, consistency and initiative order for the optimistic and then challenging path. One quarter of draws select two steps and the rest select one. Adjust upward or downward within one to five. Manual sliders recalculate the four dependent dimensions locally, preserve the letter and show differences from the baseline. Reset restores the original.
+Each alternate path starts with the same original answers. The seeded generator advances in learning, consistency and initiative order for the optimistic and then challenging path. One quarter of draws select two steps and the rest select one. Adjust upward or downward within one to five. Manual sliders recalculate the four dependent dimensions locally, preserve the story and show differences from the baseline. Reset restores the original.
 
 ## Smoke tests and verification
 
@@ -99,7 +109,7 @@ npm.cmd test
 npm.cmd run e2e
 ```
 
-Chrome is the default Playwright channel. Alternatively run `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Tests use sample data only. Browser captures are stored in the ignored .tools/screens directory. Do not run the browser suite against an account with a live paid key unless provider usage is intended. Native sharing is checked with a browser stub.
+Chrome is the default Playwright channel. Alternatively run `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Tests use sample data only. Browser captures are stored in the ignored .tools/screens directory. Do not run the browser suite against an account with a live paid key unless provider usage is intended. Native sharing and the unsupported-file fallback are checked with browser stubs. The browser suite saves scaled previews of both vision board formats and replacement results under .tools/screens.
 
 ## Deployment
 

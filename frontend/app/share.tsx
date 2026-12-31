@@ -7,9 +7,11 @@ import { yearTitle } from "../lib/story";
 export default function Keepsake({
   lang,
   profile,
+  financial,
   indices,
 }: {
   lang: Lang;
+  financial: boolean;
   profile: Answers["aspiration"];
   indices: Indices;
 }) {
@@ -19,7 +21,9 @@ export default function Keepsake({
   const [manual, url] = useState("");
   const c = copy(lang),
     { t } = c;
-  const title = yearTitle(lang, profile);
+  const title = financial
+    ? t("Room to choose", "चुनने की आज़ादी", "Chunne ki azaadi")
+    : yearTitle(lang, profile);
   const landing = () => location.origin + "/";
   const failed = t(
     "Couldn’t create the image. Copy the link instead.",

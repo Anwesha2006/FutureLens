@@ -42,17 +42,14 @@ test("seeded parity, endpoints and bounds", async () => {
 test("complete translation and fallback combinations", () => {
   for (const lang of languages) {
     const c = copy(lang);
-    assert.equal(c.prompts.length, 13);
+    assert.equal(c.prompts.length, 10);
     assert.equal(c.months.length, 12);
     for (const profile of goals)
       for (const stage of answersSchema.shape.stage.options)
         for (const steady of [false, true]) {
           const story = template({ ...b, lang, profile, stage, steady });
           const parsed = storySchema.safeParse(story);
-          assert(
-            parsed.success,
-            lang + " " + story.letter.split(/\s+/).length + " " + parsed.error?.message,
-          );
+          assert(parsed.success, lang + " " + parsed.error?.message);
         }
   }
   assert.equal(detectTheme("दोस्त"), "relationships");
