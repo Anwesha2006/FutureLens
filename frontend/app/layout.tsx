@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="hi-Latn" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

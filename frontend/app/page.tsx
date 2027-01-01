@@ -44,7 +44,7 @@ const session = z.strictObject({
 });
 type Session = z.infer<typeof session>;
 const initial: Session = {
-  lang: "en",
+  lang: "mix",
   name: "",
   choices: {},
   step: 0,

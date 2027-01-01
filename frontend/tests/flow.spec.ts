@@ -17,6 +17,9 @@ async function snap(page: Page, name: string) {
 }
 test("landing layouts", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("header select")).toHaveValue("mix");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi-Latn");
+  await expect(page.locator(".hero h1")).toHaveAccessibleName("Aapka 2027, ek jhalak.");
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
@@ -32,6 +35,7 @@ test("landing layouts", async ({ page }) => {
 test("sample cards work independently of quiz answers", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.locator("header select").selectOption("en");
   const cards = page.locator(".montage button");
   await expect(cards).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Your 2027, revealed." })).toBeVisible();
@@ -76,6 +80,7 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
     });
   });
   await page.goto("/");
+  await page.locator("header select").selectOption("en");
   await page.locator("header .how").click();
   await expect(page.locator("dialog[open]")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -195,6 +200,7 @@ for (const [lang, mode, device] of [
     await page.locator(".question .actions button").first().click();
     await expect(page.locator(".choices button").last()).toHaveAttribute("aria-pressed", "true");
     await page.reload();
+    await expect(page.locator("header select")).toHaveValue(lang);
     await expect(page.locator("progress")).toHaveAttribute("value", "2");
     await snap(page, "quiz" + tag);
     if (lang === "en") {
@@ -370,6 +376,7 @@ for (const [lang, mode, device] of [
 
 test("decline board and change the spoiler from results", async ({ page }) => {
   await page.goto("/");
+  await page.locator("header select").selectOption("en");
   await page.locator(".hero .primary").click();
   await page.locator(".nickname").fill("Kira");
   await page.locator(".question input[type=checkbox]").last().check();
@@ -435,6 +442,7 @@ test("touch scratch reveals on the return pass without lifting a finger", async 
   const page = await context.newPage();
   try {
     await page.goto("/");
+    await page.locator("header select").selectOption("en");
     await page.locator(".peek-ticket").tap();
     await page.locator(".example .close").tap();
     await page.locator(".hero .primary").tap();
@@ -470,12 +478,12 @@ test("system preference follows changes until a manual theme choice", async ({ p
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const toggle = page.locator(".theme-switch");
-  await expect(toggle).toHaveAccessibleName("Switch to light mode");
+  await expect(toggle).toHaveAccessibleName("Light mode chunein");
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await expect(toggle).toHaveAccessibleName("Dark mode chunein");
   await toggle.click();
   await page.reload();
-  await expect(toggle).toHaveAccessibleName("Switch to light mode");
+  await expect(toggle).toHaveAccessibleName("Light mode chunein");
   await page.locator(".hero .primary").click();
   await page.locator(".nickname").fill("Alex");
   await toggle.click();
@@ -523,6 +531,7 @@ test("structured story, stats, outlook and scene directions reach the styled com
     });
   });
   await page.goto("/");
+  await page.locator("header select").selectOption("en");
   await page.locator(".hero .primary").click();
   await page.locator(".nickname").fill("PrivateName");
   await page.locator(".question .primary").click();
@@ -577,8 +586,8 @@ test("missing page keeps the theme and returns to the quiz landing", async ({ pa
   await page.emulateMedia({ colorScheme: "dark" });
   const response = await page.goto("/missing-example");
   expect(response?.status()).toBe(404);
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await page.getByText("Back to FutureLens").click();
+  await page.getByRole("button", { name: "Light mode chunein" }).click();
+  await page.getByText("FutureLens par waapas").click();
   await expect(page.locator(".hero")).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 250, 240)");
 });

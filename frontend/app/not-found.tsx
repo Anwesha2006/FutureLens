@@ -9,7 +9,7 @@ export default function NotFound() {
         <Link href="/" className="brand">
           FutureLens
         </Link>
-        <ThemeSwitch lang="en" />
+        <ThemeSwitch lang="mix" />
       </header>
       <main>
         <section className="loading">
@@ -18,9 +18,9 @@ export default function NotFound() {
             <i />
             <b />
           </div>
-          <h1>That page is missing.</h1>
+          <h1>Yeh page nahi mila.</h1>
           <Link href="/" className="primary">
-            Back to FutureLens <ArrowRight />
+            FutureLens par waapas <ArrowRight />
           </Link>
         </section>
       </main>
