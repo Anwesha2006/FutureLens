@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/noto-sans-devanagari";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/caveat";
 import "./style.css";
 import "./vision.css";
 import "./collection.css";
+import "./home.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -18,7 +19,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: "FutureLens • Explore your 2027",
     description: "What might your 2027 look like?",
-    images: ["/portal.webp"],
   },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

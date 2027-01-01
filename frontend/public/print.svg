@@ -1,0 +1,14 @@
+<svg viewBox="0 0 1000 64" width="1000" height="64" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="check" width="64" height="64" patternUnits="userSpaceOnUse"><path fill="#151315" d="M0 0h32v32H0zm32 32h32v32H32z"/></pattern>
+<pattern id="slant" width="42" height="64" patternUnits="userSpaceOnUse"><path fill="#141315" d="M-42 64 0 0h21l-42 64zm42 0L42 0h21L21 64Z"/></pattern>
+<path id="flower" d="M0-32V32M-32 0H32M-22-22 22 22M-22 22 22-22" fill="none" stroke-width="14"/>
+</defs>
+<path fill="#ffe33c" d="M0 0h1000v64H0z"/>
+<path fill="#ff81c4" d="M0 0h160v64H0z"/><path fill="url(#check)" d="M0 0h160v64H0z"/>
+<path fill="#6437f9" d="M160 0h190v64H160z"/><path stroke="#bafa4c" stroke-width="17" fill="none" d="M160 32Q183-9 207 32T255 32T302 32T350 32"/>
+<path fill="#ff582d" d="M350 0h150v64H350z"/><use href="#flower" x="388" y="32" stroke="#151315"/><use href="#flower" x="462" y="32" stroke="#151315"/>
+<path fill="#ff81c4" d="M500 0h192v64H500z"/><path fill="#6336f6" d="M500 64V0Q564 0 564 64V0Q628 0 628 64V0Q692 0 692 64Z"/>
+<path fill="url(#slant)" d="M692 0h158v64H692z"/>
+<path fill="#bafa4c" d="M850 0h150v64H850z"/><path d="M850 32Q869 75 888 32T925 32T962 32T1000 32" stroke="#6236f5" stroke-width="17" fill="none"/>
+</svg>

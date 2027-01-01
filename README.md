@@ -4,6 +4,8 @@
 
 The workspace uses the fitted model inside Next.js and multilingual, answer-based stories. The link above points to the earlier release. Gemini and a separate Python host are optional. The Vercel project is named `futurelens`. A CLI deployment does not configure continuous deployment from Git.
 
+The five homepage previews use a public sample profile and work independently of saved answers. Open any card to explore it, then close the preview to start or resume the quiz.
+
 Explore an imagined 2027 through ten questions in English, Hindi or Hinglish. Type a nickname, then tap one of five choices on each of nine screens. Back returns to a previous answer. Edit answers reopens the final question with all choices retained and clears the old reveal, including any board and bingo edits.
 
 ## Results and optional board
@@ -124,4 +126,4 @@ Chrome is the default Playwright channel. Alternatively run `npx playwright inst
 3. Add the API origin as ML_BACKEND_URL and optional Gemini settings in Vercel server environment variables. Redeploy. Verify the HTTPS landing page, full quiz, model source and a downloaded card. A sleeping Python service may trigger fallback when its first response takes more than 2.4 seconds.
 4. Roll back by promoting the previous working Vercel deployment. Unset ML_BACKEND_URL or GEMINI_API_KEY and redeploy to isolate an external outage.
 
-P1 time capsules, check-ins, duo mode and voice narration are outside this release. Artwork was generated for FutureLens. Instrument Serif, Manrope and Noto Sans Devanagari are self-hosted via Fontsource. Icons use Lucide.
+P1 time capsules, check-ins, duo mode and voice narration are outside this release. Artwork was generated for FutureLens. DM Sans, Caveat, Manrope and Noto Sans Devanagari are self-hosted via Fontsource. Icons use Lucide.

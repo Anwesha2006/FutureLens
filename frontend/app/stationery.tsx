@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-// An original postmark and orbital stamp shared by the letter and loader.
+// An original postmark and heart stamp shared by the letter and loader.
 export function Stamp() {
   return (
     <svg className="postmark" aria-hidden="true" viewBox="0 0 168 100">
@@ -13,18 +13,16 @@ export function Stamp() {
           d="M84 7h70v86H84z"
         />
         <path fill="none" stroke="#ffefcd" d="M91 14h56v72H91z" />
-        <circle cx="119" cy="42" r="16" fill="#ffda70" />
-        <ellipse
-          cx="119"
-          cy="42"
-          rx="26"
-          ry="6"
-          transform="rotate(-32 119 42)"
-          stroke="#fff5dc"
-          strokeWidth="2"
-          fill="none"
-        />
-        <text x="119" y="79" fill="#fff5dc" fontSize="15" fontFamily="Georgia" textAnchor="middle">
+        <path fill="#ffeb82" d="M119 60 98 39C87 23 109 13 119 28 129 13 151 23 140 39Z" />
+        <text
+          x="119"
+          y="79"
+          fill="#fff5dc"
+          fontSize="15"
+          fontFamily="sans-serif"
+          fontWeight="bold"
+          textAnchor="middle"
+        >
           2027
         </text>
       </g>
@@ -34,7 +32,7 @@ export function Stamp() {
         {[42, 50, 58, 66].map((y) => (
           <path key={y} d={`M1 ${y}q12 -7 26 0t26 0`} />
         ))}
-        <path d="m70 40 4 11 12 4-12 3-4 11-3-11-11-3 11-4Z" />
+        <path d="m60 56 13-11 11 12-14 11z M60 56l13 1v-12" />
       </g>
     </svg>
   );

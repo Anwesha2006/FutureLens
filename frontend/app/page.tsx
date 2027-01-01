@@ -6,8 +6,7 @@ import {
   ArrowLeft,
   ChevronDown,
   Globe2,
-  Clock3,
-  UserRoundX,
+  CircleHelp,
   LockKeyhole,
   Check,
   X,
@@ -20,6 +19,7 @@ import { copy } from "../lib/copy";
 import { brief, responseSchema, template } from "../lib/story";
 import { boardSchema, moods, topics, photo, prioritiesSchema } from "../lib/vision";
 import { quizSchema, fields, nickname, scenarioInputs, type Quiz } from "../lib/quiz";
+import Home from "./home";
 import Results from "./results";
 import { bingoSchema, emptyBingo } from "../lib/play";
 import { CardStack } from "./stationery";
@@ -71,35 +71,6 @@ function restore(): Session {
   } catch {
     return initial;
   }
-}
-function Star() {
-  return (
-    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" />
-    </svg>
-  );
-}
-function Mark() {
-  return (
-    <svg
-      width="45"
-      height="45"
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.45"
-    >
-      <circle cx="24" cy="24" r="16" />
-      <ellipse cx="24" cy="24" rx="25" ry="8.5" transform="rotate(-38 24 24)" />
-      <path
-        fill="currentColor"
-        stroke="none"
-        d="M24 10Q25 23 36 24Q25 25 24 38Q23 25 12 24Q23 23 24 10"
-      />
-      <circle cx="41" cy="10" r="2" fill="currentColor" />
-    </svg>
-  );
 }
 async function request(path: string, body: unknown, cancel: AbortSignal, ms: number) {
   const response = await fetch("/api/" + path, {
@@ -261,8 +232,6 @@ export default function Page() {
   );
   return (
     <div className={"shell " + (home ? "landing" : view) + (busy ? " busy" : "")} data-lang={lang}>
-      <div className="sky" aria-hidden="true" />
-      <div className="stars" aria-hidden="true" />
       <header>
         <button
           className="brand"
@@ -272,11 +241,11 @@ export default function Page() {
             invalid(false);
           }}
         >
-          <Mark />
           FutureLens
         </button>
         <nav>
           <button className="how" onClick={() => open("how")}>
+            <CircleHelp size={18} aria-hidden="true" />
             {c.how}
           </button>
           <label className="language">
@@ -298,36 +267,17 @@ export default function Page() {
       </header>
       <main ref={main} tabIndex={-1}>
         {home ? (
-          <section className="hero">
-            <div className="eyebrow">
-              <Star />
-              {t("A message from 2027", "2027 का संदेश", "2027 se ek paighaam")}
-              <i />
-            </div>
-            <h1>
-              {c.title}
-              <em>{c.italic}</em>
-            </h1>
-            <p>{c.intro}</p>
-            <button
-              className="primary"
-              onClick={() => update({ view: result ? "result" : "quiz" })}
-            >
-              {result
+          <Home
+            lang={lang}
+            action={
+              result
                 ? t("Return to my 2027", "मेरा 2027 देखें", "Mera 2027 dekhein")
                 : name
                   ? t("Continue my journey", "आगे बढ़ें", "Aage badhein")
-                  : c.explore}
-              <ArrowRight />
-            </button>
-            <div className="facts">
-              <Clock3 />
-              {t("2 minutes", "2 मिनट", "2 minute")}
-              <b />
-              <UserRoundX />
-              {t("No sign-up", "बिना खाते के", "Bina sign-up")}
-            </div>
-          </section>
+                  : c.explore
+            }
+            start={() => update({ view: result ? "result" : "quiz" })}
+          />
         ) : busy ? (
           <section className="loading">
             <CardStack animate={animate} />
@@ -489,6 +439,7 @@ export default function Page() {
           />
         ) : null}
       </main>
+      {home && <div className="print-band" aria-hidden="true" />}
       <footer>
         <span>{c.disclosure}</span>
         <div>

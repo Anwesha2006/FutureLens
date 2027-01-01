@@ -35,7 +35,7 @@ const papers = {
   bloom: ["#ffe6e6", "#73283d", "#a3334e"],
   wild: ["#f5f1d9", "#183429", "#27543d"],
 };
-const serif = "'Instrument Serif'";
+const display = "'DM Sans Variable'";
 const sans = "'Manrope Variable'";
 const hindi = "'Noto Sans Devanagari Variable'";
 
@@ -47,9 +47,9 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
   const ctx = canvas.getContext("2d")!;
   const [paper, ink, accent] = papers[board.mood];
   const hi = lang === "hi";
-  const face = hi ? hindi : serif;
+  const face = hi ? hindi : "'Caveat Variable'";
   const type = hi ? hindi : sans;
-  const italic = hi ? "" : "italic ";
+  const weight = "600 ";
   const images = board.photos.map((item) => {
     const img = new Image();
     img.src = photo(item.mood, item.topic);
@@ -57,8 +57,8 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
   });
   await Promise.all([
     ...images.map((img) => img.decode()),
-    document.fonts.load("160px " + serif, "2027"),
-    document.fonts.load("italic 72px " + serif, "Vision"),
+    document.fonts.load("950 160px " + display, "2027"),
+    document.fonts.load(weight + "72px " + face, words.theme),
     document.fonts.load("700 30px " + type, words.phrase),
     document.fonts.load("48px " + face, words.affirmation),
   ]);
@@ -79,7 +79,7 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
     ctx.save();
     ctx.translate(540, height * y);
     ctx.rotate(inverse ? -0.026 : 0.019);
-    const font = inverse ? "700 28px " + type : italic + size + "px " + face;
+    const font = inverse ? "700 28px " + type : weight + size + "px " + face;
     ctx.font = font;
     if (inverse && !hi) ctx.letterSpacing = "5px";
     const width = Math.min(900, ctx.measureText(text).width + 74);
@@ -159,9 +159,11 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
   }
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.fill(new Path2D("M0 -178 Q1 -154 20 -153 Q1 -152 0 -128 Q-1 -152 -20 -153 Q-1 -154 0 -178"));
-  label("2027", "184px " + serif, 0, -50, 530, ink);
-  label(words.theme, italic + (hi ? "60" : "82") + "px " + face, 0, 71, 572, ink);
+  ctx.beginPath();
+  ctx.arc(0, -153, 10, 0, 2 * Math.PI);
+  ctx.fill();
+  label("2027", "950 156px " + display, 0, -50, 530, ink);
+  label(words.theme, weight + (hi ? "60" : "82") + "px " + face, 0, 71, 572, ink);
   label(words.reminder, "700 30px " + type, 0, 155, 565, ink);
   ctx.restore();
   strip(words.phrase.toUpperCase(), 0.105, 28, true);

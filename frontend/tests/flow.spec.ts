@@ -24,6 +24,41 @@ test("landing layouts", async ({ page }) => {
     await snap(page, "home" + width);
   }
 });
+test("sample cards work independently of quiz answers", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const cards = page.locator(".montage button");
+  await expect(cards).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Your 2027, revealed." })).toBeVisible();
+  expect(
+    await page.locator(".montage").evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  for (const type of ["bingo", "photo", "stats", "letter", "ticket"]) {
+    const open = page.locator(".peek-" + type);
+    await open.click();
+    const modal = page.getByRole("dialog");
+    await expect(modal).toBeVisible();
+    if (type === "bingo") {
+      await expect(modal.locator(".sample-board button")).toHaveCount(9);
+      const first = modal.locator(".sample-board button").first();
+      await first.press("Space");
+      await expect(first).toHaveAttribute("aria-pressed", "false");
+    }
+    if (type === "ticket") {
+      await expect(modal.locator(".scratch p")).toHaveCount(0);
+      await modal.getByText("Reveal spoiler").press("Enter");
+      await expect(modal.locator(".scratch p")).toContainText("laughing");
+    }
+    if (type === "photo") await expect(modal.locator("img")).toHaveCount(4);
+    if (type === "stats") await expect(modal.locator("dd")).toHaveCount(5);
+    if (type === "letter") await expect(modal.locator("p")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+  }
+  expect(await page.evaluate(() => sessionStorage.getItem("futurelens-v1"))).toBeNull();
+  await page.locator(".hero .primary").click();
+  await expect(page.locator(".nickname")).toHaveValue("");
+});
 test("cancel, skip, native sharing, copy and restart", async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -37,7 +72,7 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
   });
   await page.goto("/");
   await page.locator("header .how").click();
-  await expect(page.locator("dialog")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator(".hero .primary").click();
   await page.locator(".nickname").fill("Ari");
@@ -345,6 +380,8 @@ test("touch scratch stays secret through two full passes and reveals on a third 
   const page = await context.newPage();
   try {
     await page.goto("/");
+    await page.locator(".peek-ticket").tap();
+    await page.locator(".example .close").tap();
     await page.locator(".hero .primary").tap();
     await page.locator(".nickname").fill("Sam");
     await page.locator(".question input[type=checkbox]").last().check();

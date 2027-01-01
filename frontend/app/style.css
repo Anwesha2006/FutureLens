@@ -6,7 +6,7 @@
   --gold: #ffdeab;
   --muted: #c5c7da;
   --line: #ffffff30;
-  --serif: "Instrument Serif", "Noto Sans Devanagari Variable", serif;
+  --display: "DM Sans Variable", "Noto Sans Devanagari Variable", sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -84,8 +84,8 @@ p {
 }
 h1,
 h2 {
-  font: 400 clamp(50px, 5.4vw, 82px)/1.02 var(--serif);
-  letter-spacing: -0.022em;
+  font: 850 clamp(44px, 4.6vw, 72px)/1.02 var(--display);
+  letter-spacing: -0.055em;
 }
 h2 {
   font-size: clamp(44px, 5vw, 72px);
@@ -112,39 +112,6 @@ small {
   min-height: 100svh;
   overflow: clip;
 }
-.sky,
-.stars {
-  pointer-events: none;
-  z-index: -2;
-  position: absolute;
-  inset: 0;
-}
-.sky {
-  background: url(/portal.webp) 62% 50% / cover no-repeat;
-}
-.landing .sky:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(0deg, #050818c9, transparent 17%),
-    linear-gradient(90deg, #070b1f61, transparent 69%);
-}
-.stars {
-  z-index: -1;
-  opacity: 0.7;
-  animation: twinkle 5s ease-in-out infinite alternate;
-  background:
-    radial-gradient(1.7px 1.7px at 13% 18%, white, transparent),
-    radial-gradient(2px 2px at 48% 28%, white, transparent),
-    radial-gradient(1.8px 1.8px at 86% 16%, #fff2e3, transparent);
-  background-size: 480px 430px;
-}
-@keyframes twinkle {
-  to {
-    opacity: 0.1;
-  }
-}
 header,
 footer {
   display: flex;
@@ -155,13 +122,8 @@ footer {
   gap: 20px;
 }
 .brand {
-  font-size: 25px;
-  letter-spacing: -1.05px;
-  font-weight: 650;
-  gap: 9px;
-}
-.brand svg {
-  color: var(--gold);
+  font: 900 30px/1 var(--display);
+  letter-spacing: -0.065em;
 }
 nav,
 .language,
@@ -220,11 +182,6 @@ main {
   display: flex;
   align-items: center;
 }
-.hero {
-  margin-left: 9vw;
-  width: 46%;
-  padding: 26px 0 44px;
-}
 .eyebrow,
 .counter {
   color: var(--gold);
@@ -240,23 +197,6 @@ main {
   height: 1px;
   background: currentColor;
   opacity: 0.6;
-}
-.hero h1 {
-  font-size: clamp(78px, min(7.7vw, 12.6vh), 144px);
-  line-height: 0.99;
-  letter-spacing: -0.025em;
-  margin: 25px 0 27px;
-}
-.hero em {
-  display: block;
-  letter-spacing: -0.017em;
-}
-.hero p {
-  font-size: clamp(17px, 1.3vw, 21px);
-  color: #e0dfed;
-  line-height: 1.65;
-  max-width: 24em;
-  text-wrap: pretty;
 }
 .primary {
   color: #201935;
@@ -275,39 +215,9 @@ a.primary:hover {
   background: #fff0d9;
   transform: translateY(-2px);
 }
-.hero .primary {
-  margin-top: 36px;
-  min-height: 64px;
-  font-size: 18px;
-  padding: 15px 32px;
-  gap: 34px;
-  box-shadow:
-    0 4px 34px #ffc58836,
-    inset 0 1px 0 #fffae6;
-}
 .primary svg {
   width: 21px;
   transition: transform 0.3s;
-}
-.hero .primary:hover svg {
-  transform: translateX(4px);
-}
-.facts {
-  font-size: 14px;
-  gap: 8px;
-  margin-top: 21px;
-  color: #e0dfec;
-}
-.facts svg {
-  width: 16px;
-  height: 16px;
-}
-.facts b {
-  height: 3px;
-  width: 3px;
-  border-radius: 50%;
-  background: var(--gold);
-  margin: 0 6px;
 }
 [data-lang="hi"] :is(h1, h2, em) {
   font-size: clamp(32px, 4vw, 67px);
@@ -315,16 +225,10 @@ a.primary:hover {
   line-height: 1.34;
   letter-spacing: 0;
 }
-[data-lang="hi"] .hero :is(h1, em) {
-  font-size: clamp(44px, 5.7vw, 105px);
-}
 [data-lang="hi"] .eyebrow,
 [data-lang="hi"] .counter {
   letter-spacing: 0.04em;
   font-size: 16px;
-}
-[data-lang="mix"] .hero h1 {
-  font-size: clamp(64px, 7.1vw, 130px);
 }
 dialog {
   background: #121730;
@@ -347,19 +251,6 @@ dialog::backdrop {
 dialog h2 {
   font-size: 44px;
   padding-right: 10px;
-}
-.quiz .sky,
-.result .sky {
-  position: fixed;
-  opacity: 0.24;
-}
-.result .sky {
-  opacity: 0.13;
-}
-.quiz .stars,
-.result .stars {
-  opacity: 0.25;
-  animation: none;
 }
 .question,
 .loading {
@@ -501,7 +392,7 @@ article section > p {
 }
 .dimensions strong {
   display: block;
-  font: 56px/1.2 var(--serif);
+  font: 800 56px/1.2 var(--display);
   color: var(--lilac);
 }
 h3 {
@@ -641,28 +532,6 @@ canvas {
   display: flex;
   margin: 40px auto 0;
 }
-@media (min-aspect-ratio: 21/10) {
-  .landing .sky {
-    background-size: 100% auto;
-    background-position: 50% 58%;
-  }
-}
-@media (max-aspect-ratio: 3/2) and (min-width: 801px) {
-  .landing .sky {
-    height: min(100%, 64vw);
-    margin: auto;
-    background-size: cover;
-    background-position: 68% 50%;
-    mask-image: linear-gradient(transparent, black 15%, black 84%, transparent);
-  }
-  .hero {
-    margin-left: 6%;
-    width: 49%;
-  }
-  .hero h1 {
-    font-size: 8.4vw;
-  }
-}
 @media (max-width: 940px) {
   .dimensions {
     grid-template-columns: repeat(2, 1fr);
@@ -677,9 +546,6 @@ canvas {
     font-size: 21px;
     gap: 6px;
   }
-  .brand svg {
-    width: 34px;
-  }
   .language {
     font-size: 13px;
     padding: 0 12px;
@@ -690,67 +556,6 @@ canvas {
   }
   .mobileHow {
     display: inline-flex;
-  }
-  .landing .sky {
-    --height: clamp(355px, 52svh, 560px);
-    height: var(--height);
-    background-position: max(100%, 50% - var(--height) * 0.393) center;
-    background-size: auto 100%;
-    mask-image: linear-gradient(black 70%, transparent 100%);
-  }
-  .landing .sky:after {
-    background: linear-gradient(#060923a8, transparent 28%);
-  }
-  .landing main {
-    align-items: flex-start;
-  }
-  .hero {
-    width: 100%;
-    margin: calc(clamp(355px, 52svh, 560px) * 0.82 - 77px) auto 0;
-    padding: 8px 16px 25px;
-    text-align: center;
-  }
-  .hero .eyebrow {
-    justify-content: center;
-    font-size: 10px;
-    gap: 10px;
-  }
-  .hero .eyebrow i {
-    width: 32px;
-  }
-  .hero .eyebrow:before {
-    content: "";
-    width: 32px;
-    border-top: 1px solid;
-  }
-  .hero .eyebrow svg {
-    display: none;
-  }
-  .hero h1,
-  [data-lang="mix"] .hero h1 {
-    font-size: clamp(48px, 13.6vw, 80px);
-    margin: 14px 0 17px;
-    line-height: 1.02;
-  }
-  [data-lang="hi"] .hero :is(h1, em) {
-    font-size: clamp(34px, 9vw, 54px);
-  }
-  .hero p {
-    margin: auto;
-    font-size: 16px;
-    max-width: 365px;
-    text-wrap: balance;
-  }
-  .hero .primary {
-    margin-top: 24px;
-    font-size: 16px;
-    min-height: 56px;
-    gap: 25px;
-  }
-  .facts {
-    justify-content: center;
-    font-size: 13px;
-    margin-top: 14px;
   }
   footer {
     flex-direction: column-reverse;
@@ -784,12 +589,6 @@ canvas {
   }
   article section {
     padding: 55px 0;
-  }
-}
-@media (min-width: 571px) and (max-width: 800px) {
-  .landing .sky {
-    background-position: right center;
-    background-size: cover;
   }
 }
 @media (max-width: 570px) {
@@ -843,9 +642,6 @@ canvas {
   .brand {
     font-size: 19px;
   }
-  .hero p {
-    font-size: 15px;
-  }
   .counter {
     font-size: 10px;
   }
@@ -883,7 +679,6 @@ canvas {
 #story h1 {
   color: var(--lilac);
   text-align: center;
-  font-style: italic;
   margin-bottom: 36px;
 }
 .prose p {
@@ -915,7 +710,7 @@ canvas {
   color: var(--gold);
 }
 .wish-list h3 {
-  font: 400 36px/1.1 var(--serif);
+  font: 780 30px/1.1 var(--display);
   color: var(--lilac);
   margin: 12px 0;
 }
@@ -946,7 +741,9 @@ canvas {
   align-items: baseline;
   padding: 14px 4px 6px;
   color: #372646;
-  font: italic 23px/1.12 var(--serif);
+  font:
+    650 23px/1.12 "Caveat Variable",
+    var(--display);
   overflow-wrap: anywhere;
 }
 .frames span {
@@ -977,7 +774,9 @@ canvas {
 }
 .letter em {
   display: block;
-  font: italic 26px var(--serif);
+  font:
+    650 26px "Caveat Variable",
+    var(--display);
   margin-top: 10px;
 }
 #spoiler .eyebrow {

@@ -34,55 +34,55 @@ export default function Keepsake({
     const target = canvas.current!,
       ctx = target.getContext("2d")!;
     const cover = new Image();
-    cover.src = "/portal.webp";
+    cover.src = "/print.svg";
     let keep = true;
     async function paint() {
       const hindi = lang === "hi";
       const sans = hindi ? "'Noto Sans Devanagari Variable'" : "'Manrope Variable'";
-      const serif = hindi ? sans : "'Instrument Serif'";
+      const display = hindi ? sans : "'DM Sans Variable'";
       await Promise.all([
         cover.decode(),
         document.fonts.load("600 40px " + sans, title),
-        document.fonts.load("100px " + serif, title),
+        document.fonts.load("900 100px " + display, title),
       ]);
       if (!keep) return;
       const labels = copy(lang);
-      ctx.fillStyle = "#090d20";
+      ctx.fillStyle = "#fffaf0";
       ctx.fillRect(0, 0, 1080, 1920);
-      ctx.drawImage(
-        cover,
-        cover.width * 0.72 - cover.height * 0.5,
-        0,
-        cover.height,
-        cover.height,
-        0,
-        320,
-        1080,
-        1080,
-      );
-      const shade = ctx.createLinearGradient(0, 320, 0, 1400);
-      shade.addColorStop(0, "#090d20");
-      shade.addColorStop(0.18, "transparent");
-      shade.addColorStop(0.78, "transparent");
-      shade.addColorStop(1, "#090d20");
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 320, 1080, 1080);
-      ctx.textAlign = "center";
-      function write(text: string, y: number, font: string, color = "#fff6e4") {
+      ctx.drawImage(cover, 0, 0, 1080, 70);
+      ctx.drawImage(cover, 0, 1850, 1080, 70);
+      function write(text: string, y: number, font: string, color = "#141311") {
+        ctx.textAlign = "center";
         ctx.fillStyle = color;
         ctx.font = font;
         ctx.fillText(text, 540, y, 970);
       }
-      write("FutureLens   /   2027", 134, "600 46px 'Manrope Variable'", "#eed2ac");
-      write(title, 313, (hindi ? "84" : "112") + "px " + serif);
+      write("FutureLens", 225, "900 76px 'DM Sans Variable'");
+      ctx.save();
+      ctx.translate(540, 760);
+      ctx.rotate(-0.09);
+      ctx.fillStyle = "#6437f9";
+      ctx.fillRect(-620, -360, 1240, 720);
+      ctx.translate(-540, 0);
+      write("2027", 28, "1000 390px 'DM Sans Variable'", "#bafa4c");
+      write(title, 205, "900 " + (hindi ? "80" : "94") + "px " + display, "#fffaf0");
+      ctx.restore();
+      ctx.fillStyle = "#ff81c4";
+      ctx.translate(180, 381);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(-19, -109, 38, 218);
+        ctx.rotate(Math.PI / 6);
+      }
+      ctx.resetTransform();
       [0, 1, 5].forEach((i, j) => {
-        const y = 1410 + j * 105;
+        const y = 1330 + j * 110;
         ctx.font = "500 48px " + sans;
         ctx.textAlign = "left";
-        ctx.fillStyle = "#e7e3ff";
+        ctx.fillStyle = "#141311";
         ctx.fillText(labels.dim[i], 92, y, 730);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#ffdeab";
+        ctx.fillStyle = "#6437f9";
+        ctx.font = "900 62px 'DM Sans Variable'";
         ctx.fillText(String(indices[dimensions[i]]), 986, y);
       });
       ctx.textAlign = "center";
@@ -92,11 +92,11 @@ export default function Keepsake({
           "100 में से काल्पनिक अंक",
           "100 mein se imaginary scores",
         ),
-        1740,
+        1680,
         "500 37px " + sans,
-        "#c7c1da",
+        "#45423f",
       );
-      write(labels.disclosure, 1825, "500 32px " + sans, "#c7c1da");
+      write(labels.disclosure, 1770, "500 32px " + sans, "#45423f");
       target.toBlob((blob) => {
         if (keep && blob) ready(new File([blob], "FutureLens-2027.png", { type: "image/png" }));
         else if (keep) show(failed);
