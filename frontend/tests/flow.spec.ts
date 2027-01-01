@@ -114,7 +114,7 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
   await expect(scratch).toBeVisible();
   await expect(page.locator(".scratch p, #board-offer")).toHaveCount(0);
   // Repeated rubbing of the same strip must not inflate coverage.
-  for (const fraction of [0.25, 0.25, 0.53, 0.82]) {
+  for (const fraction of [0.25, 0.25, 0.53]) {
     await expect(scratch).toBeVisible();
     await page.mouse.move(box.x + 10, box.y + box.height * fraction);
     await page.mouse.down();
@@ -425,9 +425,7 @@ async function captureBoard(page: Page, name: string, height: number, share = fa
   await image.resize(400).toFile(shots + "vision-" + name + height + ".png");
 }
 
-test("touch scratch stays secret through two full passes and reveals on a third stroke", async ({
-  browser,
-}) => {
+test("touch scratch reveals on the return pass without lifting a finger", async ({ browser }) => {
   const context = await browser.newContext({
     hasTouch: true,
     isMobile: true,
@@ -455,18 +453,13 @@ test("touch scratch stays secret through two full passes and reveals on a third 
         touchPoints:
           type === "touchEnd" ? [] : [{ x: box.x + box.width * x, y: box.y + box.height * y }],
       });
-    for (let i = 0; i < 3; i++) {
-      await expect(page.locator(".scratch p,#board-offer")).toHaveCount(0);
-      const y = i === 0 ? 0.14 : i === 1 ? 0.62 : 0.86;
-      await touch("touchStart", 0.03, y);
-      await touch("touchMove", 0.97, y);
-      if (i === 0) {
-        await touch("touchMove", 0.97, 0.38);
-        await touch("touchMove", 0.03, 0.38);
-      }
-      await touch("touchEnd", 0, 0);
-    }
+    await touch("touchStart", 0.06, 0.32);
+    await touch("touchMove", 0.94, 0.32);
+    await expect(page.locator(".scratch p,#board-offer")).toHaveCount(0);
+    await touch("touchMove", 0.94, 0.62);
+    for (const x of [0.72, 0.5, 0.28, 0.06]) await touch("touchMove", x, 0.62);
     await expect(page.locator(".scratch p")).toContainText("victory song");
+    await touch("touchEnd", 0, 0);
     await expect(page.locator("#board-offer")).toBeVisible();
   } finally {
     await context.close();

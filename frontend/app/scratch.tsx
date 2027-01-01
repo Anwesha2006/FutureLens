@@ -3,7 +3,8 @@ import type { Lang } from "../lib/engine";
 import { L } from "../lib/copy";
 
 const width = 720,
-  height = 240;
+  height = 240,
+  revealPercent = 45;
 type Point = { x: number; y: number };
 type Stroke = { id: number; start: Point; last: Point; moved: boolean };
 function point(e: PointerEvent<HTMLCanvasElement>) {
@@ -57,11 +58,15 @@ export default function Scratch({
   const t = L(lang);
   const ref = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<Stroke | null>(null);
-  const [progress, setProgress] = useState({ strokes: 0, cleared: 0 });
+  const [progress, setProgress] = useState(0);
+  const checkFrame = useRef<number | null>(null);
   const [finishing, finish] = useState(false);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d", { willReadFrequently: true });
     if (ctx) coating(ctx);
+    return () => {
+      if (checkFrame.current !== null) cancelAnimationFrame(checkFrame.current);
+    };
   }, []);
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const s = stroke.current;
@@ -72,7 +77,7 @@ export default function Scratch({
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
     ctx.lineCap = "round";
-    ctx.lineWidth = 66;
+    ctx.lineWidth = 80;
     ctx.beginPath();
     ctx.moveTo(s.last.x, s.last.y);
     ctx.lineTo(p.x, p.y);
@@ -80,22 +85,21 @@ export default function Scratch({
     ctx.restore();
     s.last = p;
     s.moved = true;
+    // Measure the erased area once per frame, even when a finger stays down.
+    if (checkFrame.current === null) {
+      checkFrame.current = requestAnimationFrame(() => measure(ctx));
+    }
   }
-  function end(e: PointerEvent<HTMLCanvasElement>) {
-    const s = stroke.current;
-    if (!s || s.id !== e.pointerId) return;
-    move(e);
-    stroke.current = null;
-    if (!s.moved) return;
-    // Count actual erased alpha once per stroke. Repeated passes over the
-    // same patch do not inflate coverage, regardless of device pixel ratio.
-    const pixels = e.currentTarget.getContext("2d")!.getImageData(0, 0, width, height).data;
+  function measure(ctx: CanvasRenderingContext2D) {
+    checkFrame.current = null;
+    if (ref.current !== ctx.canvas) return;
+    const pixels = ctx.getImageData(0, 0, width, height).data;
     let erased = 0;
     for (let i = 3; i < pixels.length; i += 4) erased += 255 - pixels[i];
-    const cleared = erased / (width * height * 255),
-      strokes = progress.strokes + 1;
-    setProgress({ strokes, cleared });
-    if (strokes >= 3 && cleared >= 0.65) {
+    const percent = Math.floor((erased * 100) / (width * height * 255));
+    setProgress(percent);
+    if (percent >= revealPercent) {
+      stroke.current = null;
       if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) finish(true);
       else reveal();
     }
@@ -122,7 +126,7 @@ export default function Scratch({
                 stroke.current = { id: e.pointerId, start, last: start, moved: false };
               }}
               onPointerMove={move}
-              onPointerUp={end}
+              onPointerUp={move}
               onLostPointerCapture={(e) => {
                 if (stroke.current?.id === e.pointerId) stroke.current = null;
               }}
@@ -132,15 +136,14 @@ export default function Scratch({
       </div>
       {!revealed && (
         <>
-          <small className="scratch-hint" role="status">
+          <small className="scratch-hint">
             {t(
-              "Rub across at least 65% in three or more strokes.",
-              "तीन या अधिक बार रगड़कर कम से कम 65% हटाएँ।",
-              "Teen ya zyada strokes mein kam se kam 65% hataayein.",
+              `Scratch off ${revealPercent}% to reveal your spoiler.`,
+              `झलक देखने के लिए ${revealPercent}% परत हटाएँ।`,
+              `Spoiler dekhne ke liye ${revealPercent}% scratch karein.`,
             )}
             <br />
-            {Math.floor(progress.cleared * 100)}% · {progress.strokes}{" "}
-            {t("strokes", "बार", "strokes")}
+            {progress}%
           </small>
           <button onClick={reveal}>{t("Reveal spoiler", "झलक दिखाएँ", "Spoiler dikhaayein")}</button>
         </>

@@ -144,7 +144,7 @@
   margin: 14px auto 0;
 }
 .clearing {
-  animation: clear-coating 0.32s ease-out both;
+  animation: clear-coating 0.15s ease-out both;
 }
 @keyframes clear-coating {
   to {

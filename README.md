@@ -14,7 +14,7 @@ Explore an imagined 2027 through ten questions in English, Hindi or Hinglish. Ty
 
 The illustrated loader follows request progress, supports skipping motion and falls back to local results when a service fails. The story, three wishes, four imagined camera-roll moments and compact 70–110 word **Letter to myself** come first.
 
-Scratch the foil with a mouse, pen or touch. The spoiler stays hidden until at least three strokes clear at least 65% of the surface. Repeating the same path counts only newly cleared pixels. **Reveal spoiler** offers a keyboard-accessible alternative.
+Scratch the foil with a mouse, pen or touch. The spoiler appears as soon as 45% of the surface is cleared, even during one continuous back-and-forth rub. Repeating the same path counts only newly cleared pixels. **Reveal spoiler** offers a keyboard-accessible alternative.
 
 **Yes, create mine** opens a separate picker for one to three themes. Board generation starts only on confirmation. **Not now** continues to the rest of the results and leaves the option to return.
 

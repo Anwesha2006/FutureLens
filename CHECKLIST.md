@@ -3,7 +3,7 @@
 - [x] Train and evaluate the synthetic models and verify API parity.
 - [x] Integrate optional Gemini, local letters, scenarios, monthly prompts and PNG export.
 - [x] Add a localized 70–110 word letter, five playful stats and an editable nine-square bingo card.
-- [x] Verify scratch coverage and stroke thresholds on mouse and simulated touch, plus the accessible reveal option.
+- [x] Verify scratch coverage and continuous rubbing on mouse and simulated touch, plus the accessible reveal option.
 - [x] Verify production builds, automated tests, mobile and desktop flows and failure recovery.
 - [x] Document hosting and publish the web app and fitted estimator to Vercel.
 - [ ] Verify the Vercel Git root and publish the revised 2027 reveal, then compare the Production source SHA with main.
