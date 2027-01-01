@@ -36,10 +36,10 @@ export function playfulResults(q: Quiz, lang: Lang) {
     [
       t("Opening scene", "पहला दृश्य", "Pehla scene"),
       pick(
-        "chapter",
-        "The encore|A joyful jumble|A long exhale|New leaves|An open ending",
-        "दोबारा मंच पर|मज़ेदार हलचल|चैन की साँस|नई कोंपलें|खुला हुआ अंत",
-        "Phir se stage par|Masti bhari halchal|Chain ki saans|Naye patte|Open ending",
+        "stage",
+        "Between lectures|After the meeting|Opening day|A clean slate|A fresh detour",
+        "क्लास के बीच|बैठक के बाद|उद्घाटन का दिन|ख़ाली पन्ना|नया मोड़",
+        "Do classes ke beech|Meeting ke baad|Opening day|Naya panna|Ek naya mod",
       ),
     ],
     [
@@ -94,10 +94,10 @@ export function playfulResults(q: Quiz, lang: Lang) {
       "Draft dikhao|Bachat ka goal likho|Baat shuru karo|Slow morning lo|Nayi raah chalo",
     ),
     pick(
-      "chapter",
-      "Retry an old hobby|Make a mixed playlist|Take a guilt-free break|List three lessons|Try a new pastime",
-      "पुराना शौक फिर अपनाओ|मिली-जुली प्लेलिस्ट बनाओ|बेफ़िक्र आराम करो|तीन सीख लिखो|नया शौक आज़माओ",
-      "Purana hobby aazmaao|Playlist banao|Befikr break lo|Teen seekh likho|Naya hobby try karo",
+      "wish",
+      "Make a focus playlist|Try a no-spend day|Plan a picnic|Read outside|Draw a travel map",
+      "काम की प्लेलिस्ट बनाओ|एक दिन बिना खर्च करो|पिकनिक की योजना बनाओ|बाहर बैठकर पढ़ो|सफ़र का नक्शा बनाओ",
+      "Focus playlist banao|Ek din bina kharche ke|Picnic plan karo|Bahar baithkar padho|Safar ka map banao",
     ),
     pick(
       "blocker",

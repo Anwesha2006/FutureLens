@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Answers, type Lang, goals, detectTheme } from "./engine";
+import { type Gender } from "./quiz";
 import { L } from "./copy";
 
 export const moods = ["linen", "noir", "bloom", "wild"] as const;
@@ -8,7 +9,73 @@ export type Goal = (typeof goals)[number];
 export const topics = [...goals, "savings", "movement", "home"] as const;
 export type Topic = (typeof topics)[number];
 export const photo = (mood: Mood, topic: Topic) => "/vision/" + mood + "-" + topic + ".webp";
-export const photoSchema = z.strictObject({ mood: z.enum(moods), topic: z.enum(topics) });
+// The subject is the photographer. No photograph is tagged as a gender.
+const shots: Record<Topic, string[]> = {
+  career: ["sunlit desk", "city office", "flower shop", "outdoor workspace"],
+  learning: ["open book", "library", "books in bloom", "nature journal"],
+  relationships: ["tea for two", "friends at dinner", "friends at a picnic", "hiking group"],
+  creativity: ["pottery", "piano", "easel", "camera"],
+  balance: ["reading chair", "reflection on water", "peonies", "forest path"],
+  exploration: ["coastal village", "plane window", "scooter", "blue lagoon"],
+  savings: ["coins on a journal", "coin stacks", "piggy bank", "savings jar"],
+  movement: ["running shoe illustration", "weights", "tennis racket", "yoga illustration"],
+  home: ["window seat", "city loft", "garden table", "cabin"],
+};
+export const sceneSchema = z.record(z.enum(topics), z.enum(moods));
+export type ScenePlan = z.infer<typeof sceneSchema>;
+export function imagePrompts(gender?: Gender) {
+  const privateView = !gender || gender === "Prefer not to say";
+  return {
+    photographer: gender ?? "Prefer not to say",
+    direction:
+      "First-person editorial photographs. The viewer stays behind the camera. Never infer a body, appearance, partner, pronouns, colours or interests from identity. No labels or text.",
+    scenes: topics.map((topic) => ({
+      topic,
+      options: moods.flatMap((mood, i) => {
+        if (topic === "relationships" && privateView && mood !== "linen") return [];
+        return [{ mood, subject: shots[topic][i] }];
+      }),
+    })),
+  };
+}
+// Resolve authored or AI-directed image prompts against the same approved catalogue.
+// Never use a private identity as a random seed, label, or palette selector.
+export function fitScenes(photos: Photo[], gender: Gender, plan?: ScenePlan) {
+  const { scenes } = imagePrompts(gender);
+  const taken = new Set<string>();
+  const seen = new Set<Topic>();
+  return photos.map((p) => {
+    const choices = scenes.find((s) => s.topic === p.topic)!.options;
+    const alternate = seen.has(p.topic) && plan?.[p.topic];
+    const order = [alternate, p.mood, ...moods];
+    const mood = order.find(
+      (m): m is Mood => !!m && choices.some((c) => c.mood === m) && !taken.has(photo(m, p.topic)),
+    );
+    seen.add(p.topic);
+    // A second relationship tile may need a different neutral setting.
+    const next = mood
+      ? { mood, topic: p.topic, ...(p.picked && mood === p.mood ? { picked: true as const } : {}) }
+      : (["home", "balance", "exploration"] as const)
+          .flatMap((topic) => moods.map((m) => ({ mood: m, topic })))
+          .find((x) => !taken.has(photo(x.mood, x.topic)))!;
+    taken.add(photo(next.mood, next.topic));
+    return next;
+  });
+}
+
+export const photoSchema = z.strictObject({
+  mood: z.enum(moods),
+  topic: z.enum(topics),
+  picked: z.literal(true).optional(),
+});
+// Only a deliberate gallery pick can put a solo photograph on a board.
+export function tileSource(item: Photo) {
+  if (!item.picked && item.topic === "movement") {
+    if (item.mood === "wild") return "/vision/breathe.svg";
+    if (item.mood === "linen") return "/vision/stride.svg";
+  }
+  return photo(item.mood, item.topic);
+}
 export type Photo = z.infer<typeof photoSchema>;
 export const prioritiesSchema = z
   .array(z.enum(goals))
@@ -68,6 +135,8 @@ export function compose(
   mood: Mood,
   note: string | Topic[],
   variation = 0,
+  gender?: Gender,
+  plan?: ScenePlan,
 ): Board {
   const [first] = prioritiesSchema.parse(priorities);
   const stage = {
@@ -123,7 +192,7 @@ export function compose(
     used.add(topic);
     return { topic, mood: variant };
   });
-  return { mood, photos, layout: seed % 4 };
+  return { mood, photos: fitScenes(photos, gender ?? "Prefer not to say", plan), layout: seed % 4 };
 }
 
 // Only authored strings cross the boundary into the PNG renderer.

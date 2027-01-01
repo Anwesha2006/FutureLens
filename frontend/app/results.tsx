@@ -5,7 +5,14 @@ import { copy } from "../lib/copy";
 import { Story } from "../lib/story";
 import VisionBoard from "./vision-board";
 import { compose, type Board, type Goal } from "../lib/vision";
-import { type Quiz, assumptions, boardContext, scenarioInputs, wishMood } from "../lib/quiz";
+import {
+  genderChoices,
+  type Quiz,
+  assumptions,
+  boardContext,
+  scenarioInputs,
+  wishMood,
+} from "../lib/quiz";
 import { imagine } from "../lib/reveal";
 import Reveal from "./reveal";
 import { PriorityPicker } from "./pickers";
@@ -57,6 +64,11 @@ export default function Results(props: Props) {
   const answers = scenarioInputs(quiz);
   const reasons = assumptions(quiz);
   const details = imagine(quiz, lang);
+  const edition = story.edition;
+  if (edition) {
+    details.story = [edition.opening, edition.turn, edition.ending];
+    details.stats = details.stats.map(([label], i) => [label, edition.stats[i]]);
+  }
   const { label, tactic, response, note, wishes } = details;
   const calendar = [
     ["wish", wishes[0][2]],
@@ -70,7 +82,7 @@ export default function Results(props: Props) {
     ["release", note],
     ["wish", details.frames[2].caption],
     ["identity", details.frames[3].caption],
-    ["chapter", label("wish")],
+    ["wish", wishes[0][2]],
   ] as const;
   const focus = [
     label("stage"),
@@ -154,6 +166,8 @@ export default function Results(props: Props) {
                         board?.mood ?? wishMood[quiz.wish],
                         boardContext(quiz),
                         Math.floor(Math.random() * 65536),
+                        genderChoices[quiz.gender],
+                        edition?.scenes,
                       );
                       updateBoard({
                         boardState: "ready",
@@ -186,6 +200,7 @@ export default function Results(props: Props) {
             <VisionBoard
               lang={lang}
               board={board}
+              gender={genderChoices[quiz.gender]}
               priorities={priorities}
               steady={answers.consistency >= 4}
               changeBoard={(board) => updateBoard({ board })}
@@ -214,7 +229,11 @@ export default function Results(props: Props) {
                 </p>
                 {source === "gemini" && (
                   <small>
-                    {t("Outlook prompts by Gemini", "Gemini से सुझाव", "Gemini ke prompts")}
+                    {t(
+                      "Fictional scenes and suggestions by Gemini",
+                      "Gemini से सुझाव",
+                      "Gemini ke prompts",
+                    )}
                   </small>
                 )}
                 <div className="dimensions">
@@ -226,7 +245,11 @@ export default function Results(props: Props) {
                         <strong>{result.indices[d]}</strong>
                         <h3>{c.dim[i]}</h3>
                         <small>{focus[i]}</small>
-                        <p>{story.dimensions[i].reflection}</p>
+                        <p>{edition?.possibilities[i] ?? details.possibilities[i]}</p>
+                        <p className="try">
+                          <b>{t("Try this", "आज़माएँ", "Try karein")}</b>{" "}
+                          {story.dimensions[i].reflection}
+                        </p>
                         <details>
                           <summary>{t("How it’s calculated", "गणना देखें", "Hisaab dekhein")}</summary>
                           {(result.explanations[d] as Feature[]).map((k) => (

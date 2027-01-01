@@ -16,33 +16,29 @@ function point(e: PointerEvent<HTMLCanvasElement>) {
 
 function coating(ctx: CanvasRenderingContext2D) {
   const fill = ctx.createLinearGradient(0, 0, width, height);
-  ["#f8c24e", "#ffe0a0", "#ecab35", "#ffdf80", "#efb74a"].forEach((color, i) =>
+  ["#9d9ca4", "#f3f1f1", "#b1aeb8", "#fffefb", "#b8b5c0"].forEach((color, i) =>
     fill.addColorStop(i / 4, color),
   );
   ctx.fillStyle = fill;
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = "#88340c45";
+  ctx.fillStyle = "#14131125";
   for (let row = 0; row < 6; row++)
     for (let col = 0; col < 14; col++) {
       const x = col * 55 + (row % 2 ? 6 : 32),
         y = 20 + row * 40;
       ctx.beginPath();
-      ctx.moveTo(x - 9, y);
-      ctx.quadraticCurveTo(x, y, x, y - 12);
-      ctx.quadraticCurveTo(x, y, x + 9, y);
-      ctx.quadraticCurveTo(x, y, x, y + 12);
-      ctx.quadraticCurveTo(x, y, x - 9, y);
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
       ctx.fill();
     }
-  ctx.strokeStyle = "#753d27";
+  ctx.strokeStyle = "#141311";
   ctx.lineWidth = 2;
   ctx.setLineDash([7, 6]);
   ctx.strokeRect(12, 12, width - 24, height - 24);
   ctx.setLineDash([]);
-  ctx.fillStyle = "#492316";
-  ctx.font = "italic 76px Georgia";
+  ctx.fillStyle = "#141311";
+  ctx.font = "1000 110px 'DM Sans Variable',sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("2027", 360, 145);
+  ctx.fillText("???", 360, 156);
 }
 
 export default function Scratch({
@@ -111,7 +107,7 @@ export default function Scratch({
           <p>{twist}</p>
         ) : (
           <>
-            <span aria-hidden="true">✧　✦　✧</span>
+            <span aria-hidden="true">2027</span>
             <canvas
               ref={ref}
               width={width}

@@ -24,7 +24,7 @@ import { Stamp } from "./stationery";
 
 // Public example only. Never use session data on the landing page.
 const example = {
-  chapter: 1,
+  gender: 4,
   stage: 4,
   wish: 0,
   unfinished: 1,

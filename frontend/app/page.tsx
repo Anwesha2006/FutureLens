@@ -19,6 +19,7 @@ import { copy } from "../lib/copy";
 import { brief, responseSchema, template } from "../lib/story";
 import { boardSchema, moods, topics, photo, prioritiesSchema } from "../lib/vision";
 import { quizSchema, fields, nickname, scenarioInputs, type Quiz } from "../lib/quiz";
+import { ThemeSwitch } from "./theme";
 import Home from "./home";
 import Results from "./results";
 import { bingoSchema, emptyBingo } from "../lib/play";
@@ -56,13 +57,23 @@ const initial: Session = {
 };
 function restore(): Session {
   try {
-    const data = session.parse(JSON.parse(sessionStorage.getItem(key) || "null"));
+    const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    // The previous second answer described 2026. Never reinterpret that index as gender.
+    if (saved?.choices && "chapter" in saved.choices) {
+      delete saved.choices.chapter;
+      if (!saved.result && saved.step > 1) saved.step = 1;
+    }
+    const data = session.parse(saved);
     if (data.step || data.result) nickname.parse(data.name);
-    if (data.step > 1 && fields.slice(0, data.step - 1).some((k) => data.choices[k] === undefined))
+    if (
+      !data.result &&
+      data.step > 1 &&
+      fields.slice(0, data.step - 1).some((k) => data.choices[k] === undefined)
+    )
       return initial;
     if (data.view === "result" && !data.result) return initial;
     if (data.result) {
-      quizSchema.parse(data.choices);
+      quizSchema.parse({ gender: 4, ...data.choices });
       if (!data.stories[data.lang]) return initial;
       if (data.boardState === "ready" && !data.board) return initial;
       if (data.board && !data.priorities) return initial;
@@ -110,6 +121,12 @@ export default function Page() {
         return image;
       }),
     );
+    for (const file of ["stride", "breathe"]) {
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = "/vision/" + file + ".svg";
+      catalog.push(image);
+    }
     queueMicrotask(() => {
       const data = restore();
       if (data !== initial) {
@@ -155,7 +172,7 @@ export default function Page() {
   }
   function switchLanguage(next: Lang) {
     if (result && !stories[next]) {
-      const a = scenarioInputs(quizSchema.parse(choices));
+      const a = scenarioInputs(quizSchema.parse({ gender: 4, ...choices }));
       const story = template(brief(next, a, result.indices, ""));
       update({ lang: next, stories: { ...stories, [next]: { source: "template", story } } });
     } else update({ lang: next });
@@ -181,7 +198,7 @@ export default function Page() {
       }
     if (signal.aborted) return;
     status(2);
-    const summary = brief(lang, a, outcome.indices, "");
+    const summary = brief(lang, a, outcome.indices, "", false, quiz);
     let narrative: z.infer<typeof responseSchema> = {
       source: "template",
       story: template(summary),
@@ -248,6 +265,7 @@ export default function Page() {
             <CircleHelp size={18} aria-hidden="true" />
             {c.how}
           </button>
+          <ThemeSwitch lang={lang} />
           <label className="language">
             <Globe2 size={17} />
             <span>{{ en: "English", hi: "हिन्दी", mix: "Hinglish" }[lang]}</span>
@@ -302,104 +320,139 @@ export default function Page() {
           </section>
         ) : view === "quiz" ? (
           <section className="question" key={step}>
-            <div className="counter" aria-live="polite">
-              {t("Question", "सवाल", "Sawaal") + " " + String(step + 1).padStart(2, "0") + " / 10"}
-              <progress aria-label={t("Progress", "प्रगति", "Progress")} max="10" value={step + 1} />
-            </div>
-            {step === 1 && (
-              <p className="greeting">
-                <bdi>{name}</bdi> ✦
-              </p>
-            )}
-            <h1 id="question">{c.prompts[step]}</h1>
-            {step === 0 ? (
-              <>
-                <input
-                  className="nickname"
-                  aria-labelledby="question"
-                  type="text"
-                  autoComplete="off"
-                  placeholder={t("Name or nickname", "नाम या उपनाम", "Naam ya nickname")}
-                  maxLength={40}
-                  value={name}
-                  onChange={(e) => {
-                    invalid(false);
-                    update({ name: e.target.value.slice(0, 40) });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) next();
-                  }}
-                />
-                <small>
-                  {t(
-                    "Your name stays in this tab and off shared images.",
-                    "नाम इसी टैब में रहेगा। साझा चित्र में नहीं दिखेगा।",
-                    "Naam isi tab mein rahega. Share image par nahi dikhega.",
-                  )}
-                </small>
-              </>
-            ) : (
-              <div className="choices" role="group" aria-labelledby="question">
-                {c.options[step].map((option, i) => (
-                  <button key={i} aria-pressed={value === i} onClick={() => next(i)}>
-                    <span aria-hidden="true">{String.fromCharCode(65 + i)}</span>
-                    {option}
-                    {value === i && <Check size={18} />}
-                  </button>
-                ))}
+            <div className="ask">
+              <div className="step-art" aria-hidden="true">
+                <span>{String(step + 1).padStart(2, "0")}</span>
+                <i />
+                <b />
               </div>
-            )}
-            {error && (
-              <p role="alert">
-                {step === 0
-                  ? t("Enter a name or nickname.", "नाम या उपनाम लिखें।", "Naam ya nickname likhein.")
-                  : t(
-                      "Choose an option to continue.",
-                      "आगे बढ़ने के लिए विकल्प चुनें।",
-                      "Ek option chunein.",
-                    )}
-              </p>
-            )}
-            <div className="actions">
-              <button
-                onClick={() => {
-                  invalid(false);
-                  update(step ? { step: step - 1 } : { view: "home" });
-                }}
-              >
-                <ArrowLeft />
-                {c.back}
-              </button>
-              {(!step || value !== undefined) && (
-                <button className="primary" onClick={() => next()}>
-                  {step === 9 ? c.reveal : t("Next", "आगे", "Aage")} <ArrowRight />
-                </button>
+              <div className="counter" aria-live="polite">
+                {t("Question", "सवाल", "Sawaal") +
+                  " " +
+                  String(step + 1).padStart(2, "0") +
+                  " / 10"}
+                <progress
+                  aria-label={t("Progress", "प्रगति", "Progress")}
+                  max="10"
+                  value={step + 1}
+                />
+              </div>
+              {step === 1 && (
+                <p className="greeting">
+                  <bdi>{name}</bdi>
+                </p>
+              )}
+              <h1 id="question">{c.prompts[step]}</h1>
+              {field === "gender" && (
+                <small className="identity-info">
+                  {local
+                    ? t(
+                        "Used on this device only. Your identity won’t appear on shared cards.",
+                        "सिर्फ़ इसी डिवाइस पर। साझा कार्ड पर पहचान नहीं दिखेगी।",
+                        "Sirf is device par. Shared cards par identity nahi dikhegi.",
+                      )
+                    : t(
+                        "If available, Gemini uses your choice for the story and photo prompts. It stays off shared cards.",
+                        "उपलब्ध होने पर Gemini कहानी और चित्रों के लिए इस जवाब का उपयोग करेगा। साझा कार्ड पर पहचान नहीं दिखेगी।",
+                        "Gemini available hua toh story aur photo prompts ke liye is choice ka use hoga. Share card par nahi dikhegi.",
+                      )}
+                </small>
               )}
             </div>
-            {step === 0 && (
-              <>
-                <label className="save">
+            <div className="answers">
+              {step === 0 ? (
+                <>
                   <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => (e.target.checked ? save(true) : forget())}
+                    className="nickname"
+                    aria-labelledby="question"
+                    type="text"
+                    autoComplete="off"
+                    placeholder={t("Name or nickname", "नाम या उपनाम", "Naam ya nickname")}
+                    maxLength={40}
+                    value={name}
+                    onChange={(e) => {
+                      invalid(false);
+                      update({ name: e.target.value.slice(0, 40) });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) next();
+                    }}
                   />
-                  {storage}
-                </label>
-                <label className="save">
-                  <input
-                    type="checkbox"
-                    checked={local}
-                    onChange={(e) => update({ local: e.target.checked })}
-                  />
-                  {t(
-                    "Stay on this device for all results.",
-                    "सभी नतीजे इसी डिवाइस पर बनाएँ।",
-                    "Saare results isi device par banaayein.",
-                  )}
-                </label>
-              </>
-            )}
+                  <small>
+                    {t(
+                      "Your name stays in this tab and off shared images.",
+                      "नाम इसी टैब में रहेगा। साझा चित्र में नहीं दिखेगा।",
+                      "Naam isi tab mein rahega. Share image par nahi dikhega.",
+                    )}
+                  </small>
+                </>
+              ) : (
+                <div className="choices" role="group" aria-labelledby="question">
+                  {c.options[step].map((option, i) => (
+                    <button key={i} aria-pressed={value === i} onClick={() => next(i)}>
+                      <span aria-hidden="true">{String.fromCharCode(65 + i)}</span>
+                      {option}
+                      {value === i && <Check size={18} />}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {error && (
+                <p role="alert">
+                  {step === 0
+                    ? t(
+                        "Enter a name or nickname.",
+                        "नाम या उपनाम लिखें।",
+                        "Naam ya nickname likhein.",
+                      )
+                    : t(
+                        "Choose an option to continue.",
+                        "आगे बढ़ने के लिए विकल्प चुनें।",
+                        "Ek option chunein.",
+                      )}
+                </p>
+              )}
+              <div className="actions">
+                <button
+                  onClick={() => {
+                    invalid(false);
+                    update(step ? { step: step - 1 } : { view: "home" });
+                  }}
+                >
+                  <ArrowLeft />
+                  {c.back}
+                </button>
+                {(!step || value !== undefined) && (
+                  <button className="primary" onClick={() => next()}>
+                    {step === 9 ? c.reveal : t("Next", "आगे", "Aage")} <ArrowRight />
+                  </button>
+                )}
+              </div>
+              {step === 0 && (
+                <>
+                  <label className="save">
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) => (e.target.checked ? save(true) : forget())}
+                    />
+                    {storage}
+                  </label>
+                  <label className="save">
+                    <input
+                      type="checkbox"
+                      checked={local}
+                      onChange={(e) => update({ local: e.target.checked })}
+                    />
+                    {t(
+                      "Stay on this device for all results.",
+                      "सभी नतीजे इसी डिवाइस पर बनाएँ।",
+                      "Saare results isi device par banaayein.",
+                    )}
+                  </label>
+                </>
+              )}
+            </div>
           </section>
         ) : result && active ? (
           <Results
@@ -407,7 +460,7 @@ export default function Page() {
             result={result}
             bingo={state.bingo}
             changeBingo={(bingo) => update({ bingo })}
-            quiz={choices as Quiz}
+            quiz={{ gender: 4, ...choices } as Quiz}
             name={name}
             revealed={state.revealed}
             reveal={() => update({ revealed: true })}
@@ -425,7 +478,7 @@ export default function Page() {
             edit={() =>
               update({
                 view: "quiz",
-                step: 9,
+                step: choices.gender === undefined ? 1 : 9,
                 bingo: emptyBingo(),
                 stories: {},
                 result: undefined,
@@ -439,7 +492,7 @@ export default function Page() {
           />
         ) : null}
       </main>
-      {home && <div className="print-band" aria-hidden="true" />}
+      <div className="print-band" aria-hidden="true" />
       <footer>
         <span>{c.disclosure}</span>
         <div>
@@ -483,9 +536,9 @@ export default function Page() {
           <>
             <p>
               {t(
-                "Your nickname stays in this tab. Unless you choose on-device results, our server processes scenario settings derived from your choices. Gemini may receive a broad focus and simulated scores for the outlook. Board photos and phrases may suggest your interests. The separate score card includes three indices. Delete session clears saved results.",
-                "नाम इसी टैब में रहता है। डिवाइस मोड के बाहर सर्वर आपके चुनाव से बने काल्पनिक मान लेता है। Gemini को मुख्य विषय और अंक मिल सकते हैं। बोर्ड से आपकी पसंद का संकेत मिल सकता है। अलग कार्ड पर तीन अंक हैं। सत्र मिटाने से नतीजे हटते हैं।",
-                "Naam isi tab mein rehta hai. Device mode ke baahar server ko choices se bani settings milti hain. Gemini ko broad focus aur scores mil sakte hain. Board se interests ka andaaza lag sakta hai. Alag card par teen scores hain. Session mitaane se results hatenge.",
+                "Your nickname stays in this tab. Unless you choose on-device results, our server processes scenario settings derived from your choices. When enabled, Gemini receives your selected options, including your identity choice, and simulated scores for the story, outlook and photo prompts. Board photos and phrases may suggest your interests. The separate score card includes three indices. Delete session clears saved results.",
+                "नाम इसी टैब में रहता है। डिवाइस मोड के बाहर सर्वर आपके चुनाव से बने काल्पनिक मान लेता है। Gemini को कहानी और चित्रों के सुझावों के लिए पहचान सहित आपके चुनाव और काल्पनिक अंक मिल सकते हैं। बोर्ड से आपकी पसंद का संकेत मिल सकता है। अलग कार्ड पर तीन अंक हैं। सत्र मिटाने से नतीजे हटते हैं।",
+                "Naam isi tab mein rehta hai. Device mode ke baahar server ko choices se bani settings milti hain. Gemini ko story aur photo prompts ke liye identity choice samet selections aur simulated scores mil sakte hain. Board se interests ka andaaza lag sakta hai. Alag card par teen scores hain. Session mitaane se results hatenge.",
               )}
             </p>
             <label className="save">

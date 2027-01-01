@@ -21,7 +21,7 @@
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #121631 center / cover;
+  background: var(--surface) center / cover;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -33,7 +33,9 @@
 .priorities span {
   width: 100%;
   padding: 42px 8px 12px;
-  background: linear-gradient(transparent, #090717de);
+  background: linear-gradient(transparent, #110f16de 54%);
+  color: white;
+  font-weight: 800;
 }
 .priorities b,
 .moods b {
@@ -45,8 +47,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--gold);
-  color: var(--bg);
+  background: var(--lime);
+  color: var(--black);
 }
 .moods button {
   display: block;
@@ -66,9 +68,9 @@
 }
 :is(.moods, .priorities, .formats, .gallery)
   button:is([aria-pressed="true"], :hover:not(:disabled)) {
-  border-color: var(--gold);
-  outline: 1px solid var(--gold);
-  color: var(--gold);
+  border-color: var(--violet);
+  outline: 1px solid var(--violet);
+  color: var(--violet);
 }
 .vision {
   display: grid;
@@ -85,8 +87,8 @@
 }
 .vision-title h2 {
   margin-bottom: 14px;
-  font-style: italic;
-  color: var(--lilac);
+  letter-spacing: -0.06em;
+  color: var(--violet);
 }
 .artwork {
   position: relative;
@@ -94,8 +96,9 @@
   width: 100%;
   max-width: 400px;
   margin: auto;
-  box-shadow: 0 20px 75px #040511a3;
-  background: #14132a;
+  box-shadow: 9px 9px var(--lilac);
+  background: var(--surface);
+  border: 2px solid var(--ink);
 }
 .artwork canvas {
   border-radius: 0;
@@ -120,9 +123,17 @@
 .studio {
   align-self: start;
 }
+.formats button[aria-pressed="true"],
+.moods button[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--black) !important;
+}
+.formats [aria-pressed="true"] small {
+  color: var(--black);
+}
 .studio h3 {
   margin: 24px 0 12px;
-  font-size: 15px;
+  font-size: 19px;
 }
 .studio .moods {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -151,7 +162,7 @@
 }
 .studio > a {
   margin-top: 14px;
-  color: var(--gold);
+  color: var(--violet);
 }
 .gallery button {
   aspect-ratio: 1;

@@ -2,6 +2,15 @@ import { z } from "zod";
 import type { Answers, Feature } from "./engine";
 import type { Topic, Mood } from "./vision";
 
+export const genderChoices = [
+  "Male",
+  "Female",
+  "Non-binary",
+  "Another identity",
+  "Prefer not to say",
+] as const;
+export type Gender = (typeof genderChoices)[number];
+
 // Positions refer to the fixed order of the five options in the questionnaire.
 const pick = z.number().int().min(0).max(4);
 export const nickname = z
@@ -11,7 +20,7 @@ export const nickname = z
   .max(40)
   .regex(/[^\p{C}\s]/u);
 export const quizSchema = z.strictObject({
-  chapter: pick,
+  gender: pick,
   stage: pick,
   unfinished: pick,
   wish: pick,
@@ -40,7 +49,7 @@ export const wishMood: Mood[] = ["noir", "linen", "bloom", "linen", "wild"];
 // The stage and nickname play no part in the numerical assumptions.
 export function assumptions(q: Quiz): Record<Feature, keyof Quiz | null> {
   return {
-    reflection: q.chapter === 0 || q.chapter === 3 ? "chapter" : null,
+    reflection: q.response === 4 ? "response" : null,
     clarity: q.blocker === 4 ? "blocker" : q.identity === 0 ? "identity" : null,
     learning: q.unfinished === 0 || q.unfinished === 4 ? "unfinished" : null,
     consistency: q.identity === 4 ? "identity" : q.blocker === 1 ? "blocker" : null,

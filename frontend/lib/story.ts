@@ -13,6 +13,8 @@ import {
   Indices,
   detectTheme,
 } from "./engine";
+import { genderChoices, quizSchema, type Quiz } from "./quiz";
+import { sceneSchema } from "./vision";
 import { L } from "./copy";
 
 export const briefSchema = z
@@ -26,6 +28,8 @@ export const briefSchema = z
     indices: indexSchema,
     consent: z.boolean(),
     text: z.string().max(500).optional(),
+    gender: z.enum(genderChoices).optional(),
+    inspiration: quizSchema.omit({ gender: true }).optional(),
   })
   .refine((v) => v.consent || !v.text);
 export type Brief = z.infer<typeof briefSchema>;
@@ -35,8 +39,16 @@ export function brief(
   indices: Indices,
   text: string,
   consent = false,
+  quiz?: Quiz,
 ): Brief {
+  const context = quiz
+    ? {
+        gender: genderChoices[quiz.gender],
+        inspiration: quizSchema.omit({ gender: true }).strip().parse(quiz),
+      }
+    : {};
   return {
+    ...context,
     lang,
     profile: a.aspiration,
     theme: detectTheme(text),
@@ -54,7 +66,27 @@ const prose = z
   .min(3)
   .max(180)
   .regex(/^[^<>\d०-९]*$/u);
+const sceneText = z
+  .string()
+  .trim()
+  .min(35)
+  .max(380)
+  .regex(/^[^<>\d०-९]*$/u);
+export const editionSchema = z
+  .strictObject({
+    opening: sceneText,
+    turn: sceneText,
+    ending: sceneText,
+    stats: z.array(prose.max(42)).length(5),
+    possibilities: z.array(prose.max(125)).length(6),
+    scenes: sceneSchema,
+  })
+  .refine(({ opening, turn, ending }) => {
+    const count = [opening, turn, ending].join(" ").split(/\s+/u).length;
+    return count >= 100 && count <= 160;
+  });
 export const storySchema = z.strictObject({
+  edition: editionSchema.optional(),
   dimensions: z
     .array(z.strictObject({ id: z.enum(dimensions), reflection: prose }))
     .length(6)

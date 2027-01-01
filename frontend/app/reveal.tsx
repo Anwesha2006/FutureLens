@@ -31,6 +31,11 @@ export default function Reveal({
 }: Props) {
   const { t, signed } = copy(lang);
   const { story, wishes, frames, letterToMyself, twist, label } = details;
+  const stages = [
+    t("First move", "पहला कदम", "Pehla kadam"),
+    t("Plot twist", "नया मोड़", "Naya mod"),
+    t("Fast forward", "साल के अंत में", "Saal ke end mein"),
+  ];
   const [finished, finish] = useState(false);
   return (
     <>
@@ -39,16 +44,27 @@ export default function Reveal({
           {t("One imagined year", "एक काल्पनिक साल", "Ek imaginary saal")} <i /> 2027
         </div>
         <h1>{t("Your 2027 Story", "आपकी 2027 की कहानी", "Aapki 2027 Story")}</h1>
-        <div className={animate ? "prose unveil" : "prose"} onAnimationEnd={() => finish(true)}>
+        <div
+          className={animate ? "prose unveil" : "prose"}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) finish(true);
+          }}
+        >
           {story.map((line, i) => (
-            <p key={i}>
-              {i === 0 && (
-                <em>
-                  <bdi>{name}</bdi> —{" "}
-                </em>
-              )}
-              {line}
-            </p>
+            <div key={i}>
+              <h3>
+                <span>0{i + 1}</span>
+                {stages[i]}
+              </h3>
+              <p>
+                {i === 0 && (
+                  <em>
+                    <bdi>{name}</bdi> —{" "}
+                  </em>
+                )}
+                {line}
+              </p>
+            </div>
           ))}
         </div>
         <div className="actions">
@@ -111,7 +127,15 @@ export default function Reveal({
       <section id="spoiler">
         <div className="eyebrow">{t("Fictional spoiler", "काल्पनिक झलक", "Fictional spoiler")}</div>
         <h2>{label("spoiler")}</h2>
-        <Scratch lang={lang} reveal={reveal} revealed={revealed} twist={twist} animate={animate} />
+        <div className="scratch-ticket">
+          <Scratch
+            lang={lang}
+            reveal={reveal}
+            revealed={revealed}
+            twist={twist}
+            animate={animate}
+          />
+        </div>
       </section>
     </>
   );

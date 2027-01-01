@@ -1,4 +1,4 @@
-import { type Board, type boardWords, photo } from "./vision";
+import { type Board, type boardWords, tileSource } from "./vision";
 import { type Lang } from "./engine";
 
 export const sizes = { wallpaper: 1920, instagram: 1350 };
@@ -30,29 +30,37 @@ export function arrangement(layout: number, format: Format) {
 }
 
 const papers = {
-  linen: ["#fcf3e2", "#452e21", "#84452d"],
-  noir: ["#191918", "#f6e8cd", "#8c572f"],
-  bloom: ["#ffe6e6", "#73283d", "#a3334e"],
-  wild: ["#f5f1d9", "#183429", "#27543d"],
+  linen: ["#fff7e2", "#ffd83f"],
+  noir: ["#e1d4ff", "#b49aff"],
+  bloom: ["#ffe2eb", "#ff80c4"],
+  wild: ["#f0ffce", "#bafa4c"],
 };
 const display = "'DM Sans Variable'";
 const sans = "'Manrope Variable'";
 const hindi = "'Noto Sans Devanagari Variable'";
 
-export async function renderBoard(board: Board, words: Words, lang: Lang, format: Format) {
+export async function renderBoard(
+  board: Board,
+  words: Words,
+  lang: Lang,
+  format: Format,
+  dark = false,
+) {
   const height = sizes[format];
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
-  const [paper, ink, accent] = papers[board.mood];
+  const [base, accent] = papers[board.mood];
+  const paper = dark ? "#191719" : base,
+    ink = dark ? "#fffaf0" : "#141311";
   const hi = lang === "hi";
   const face = hi ? hindi : "'Caveat Variable'";
   const type = hi ? hindi : sans;
   const weight = "600 ";
   const images = board.photos.map((item) => {
     const img = new Image();
-    img.src = photo(item.mood, item.topic);
+    img.src = tileSource(item);
     return img;
   });
   await Promise.all([
@@ -89,7 +97,7 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
     ctx.fillStyle = inverse ? accent : paper;
     ctx.fillRect(-width / 2, -h / 2, width, h);
     ctx.restore();
-    label(text, font, 0, 1, width - 54, inverse ? "#fffaf0" : ink);
+    label(text, font, 0, 1, width - 54, inverse ? "#141311" : ink);
     ctx.restore();
   }
   ctx.fillStyle = paper;
@@ -108,7 +116,7 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
     if (i >= 6) {
       ctx.save();
       shadow();
-      ctx.fillStyle = "#fffaf1";
+      ctx.fillStyle = dark ? "#25232a" : "#fffaf1";
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.restore();
     }
@@ -117,9 +125,9 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
     const scale = Math.max(dw / img.width, dh / img.height);
     const sw = dw / scale,
       sh = dh / scale;
-    const { topic, mood } = board.photos[i];
+    const { topic, mood, picked } = board.photos[i];
     // The runner and the yoga pose extend almost to the top of the frame.
-    const anchorTop = topic === "movement" && (mood === "linen" || mood === "wild");
+    const anchorTop = picked && topic === "movement" && (mood === "linen" || mood === "wild");
     ctx.drawImage(
       img,
       (img.width - sw) / 2,
@@ -133,7 +141,7 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
     );
     if (i >= 6) {
       ctx.rotate(-0.06);
-      ctx.fillStyle = "#e6d1aac2";
+      ctx.fillStyle = accent + "dc";
       ctx.fillRect(-74, -h / 2 - 17, 148, 38);
     }
     ctx.restore();
@@ -145,6 +153,8 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
   const half = format === "wallpaper" ? 219 : 164;
   ctx.save();
   shadow();
+  ctx.fillStyle = accent;
+  ctx.fillRect(-322, -half + 16, 670, half * 2);
   ctx.fillStyle = paper;
   ctx.fillRect(-335, -half, 670, half * 2);
   ctx.restore();
@@ -159,9 +169,13 @@ export async function renderBoard(board: Board, words: Words, lang: Lang, format
   }
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.beginPath();
-  ctx.arc(0, -153, 10, 0, 2 * Math.PI);
-  ctx.fill();
+  ctx.save();
+  ctx.translate(0, -153);
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(-4, -23, 8, 46);
+    ctx.rotate(Math.PI / 6);
+  }
+  ctx.restore();
   label("2027", "950 156px " + display, 0, -50, 530, ink);
   label(words.theme, weight + (hi ? "60" : "82") + "px " + face, 0, 71, 572, ink);
   label(words.reminder, "700 30px " + type, 0, 155, 565, ink);

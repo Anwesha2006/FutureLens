@@ -4,9 +4,9 @@ export function copy(lang: Lang) {
   const t = L(lang);
   const split = (en: string, hi: string, mix: string) => t(en, hi, mix).split("|");
   const fields = split(
-    "Looking back on 2026|Goal clarity|Learning|Habit consistency|Adaptability|Initiative|Support|Time together|Expense planning|Rest",
-    "2026 का अनुभव|लक्ष्य की स्पष्टता|सीखना|नियमितता|बदलाव अपनाना|पहल|सहारा|साथ बिताया समय|खर्च की योजना|आराम",
-    "2026 ka anubhav|Goal clarity|Seekhna|Consistency|Badlaav apnana|Pehla kadam|Support|Saath ka waqt|Kharch ki planning|Aaram",
+    "Taking time to reflect|Goal clarity|Learning|Habit consistency|Adaptability|Initiative|Support|Time together|Expense planning|Rest",
+    "सोचने का समय|लक्ष्य की स्पष्टता|सीखना|नियमितता|बदलाव अपनाना|पहल|सहारा|साथ बिताया समय|खर्च की योजना|आराम",
+    "Sochne ka waqt|Goal clarity|Seekhna|Consistency|Badlaav apnana|Pehla kadam|Support|Saath ka waqt|Kharch ki planning|Aaram",
   );
   const names = Object.fromEntries(questions.slice(1, -1).map((q, i) => [q, fields[i]])) as Record<
     Feature,
@@ -18,16 +18,16 @@ export function copy(lang: Lang) {
     "Career|Naya seekhna|Rishte|Creativity|Balance|Nayi khoj",
   );
   const prompts = split(
-    "What would your future self call you?|Which description fits the year you actually had in 2026?|Where are you in life right now?|What important thing did you want in 2026 but still haven’t achieved?|Which one would make you happiest to have by the end of 2027?|What most often gets in the way when you try to move forward?|Which pattern do you most want to leave behind in 2026?|When a plan goes wrong, what do you usually do first?|By the end of 2027, which change would you most like to notice in yourself?|If your future self could reveal one spoiler, which would you choose?",
-    "भविष्य में आप ख़ुद को किस नाम से पुकारेंगे?|आपका 2026 असल में कैसा रहा?|इस समय आप जीवन के किस पड़ाव पर हैं?|2026 में आपकी कौन सी ज़रूरी चाहत अधूरी रह गई?|2027 के अंत तक इनमें से क्या पाकर आपको सबसे ज़्यादा ख़ुशी होगी?|आगे बढ़ने में सबसे ज़्यादा क्या आड़े आता है?|कौन सा सिलसिला आप 2026 में ही छोड़ना चाहेंगे?|योजना बिगड़ने पर आप सबसे पहले क्या करते हैं?|2027 के अंत तक आप अपने अंदर कौन सा बदलाव देखना चाहेंगे?|भविष्य से एक झलक मिल सकती तो आप क्या चुनते?",
-    "Future mein aap khud ko kis naam se bulaayenge?|Aapka 2026 asal mein kaisa raha?|Abhi aap life ke kis stage par hain?|2026 mein aapki kaunsi zaroori khwahish adhoori reh gayi?|2027 ke end tak kya paakar sabse zyada khushi hogi?|Aage badhte waqt sabse zyada kya rokta hai?|Kaunsi aadat 2026 mein hi chhodna chaahenge?|Plan bigad jaaye toh sabse pehle kya karte hain?|2027 ke end tak khud mein kaunsa badlaav dekhna chaahenge?|Future se ek spoiler milta toh kya chunte?",
+    "What would your future self call you?|How do you identify?|Where are you in life right now?|What important thing did you want in 2026 but still haven’t achieved?|Which one would make you happiest to have by the end of 2027?|What most often gets in the way when you try to move forward?|Which pattern do you most want to leave behind in 2026?|When a plan goes wrong, what do you usually do first?|By the end of 2027, which change would you most like to notice in yourself?|If your future self could reveal one spoiler, which would you choose?",
+    "भविष्य में आप ख़ुद को किस नाम से पुकारेंगे?|आप अपनी लैंगिक पहचान कैसे बताते हैं?|इस समय आप जीवन के किस पड़ाव पर हैं?|2026 में आपकी कौन सी ज़रूरी चाहत अधूरी रह गई?|2027 के अंत तक इनमें से क्या पाकर आपको सबसे ज़्यादा ख़ुशी होगी?|आगे बढ़ने में सबसे ज़्यादा क्या आड़े आता है?|कौन सा सिलसिला आप 2026 में ही छोड़ना चाहेंगे?|योजना बिगड़ने पर आप सबसे पहले क्या करते हैं?|2027 के अंत तक आप अपने अंदर कौन सा बदलाव देखना चाहेंगे?|भविष्य से एक झलक मिल सकती तो आप क्या चुनते?",
+    "Future mein aap khud ko kis naam se bulaayenge?|Aapki gender identity kya hai?|Abhi aap life ke kis stage par hain?|2026 mein aapki kaunsi zaroori khwahish adhoori reh gayi?|2027 ke end tak kya paakar sabse zyada khushi hogi?|Aage badhte waqt sabse zyada kya rokta hai?|Kaunsi aadat 2026 mein hi chhodna chaahenge?|Plan bigad jaaye toh sabse pehle kya karte hain?|2027 ke end tak khud mein kaunsa badlaav dekhna chaahenge?|Future se ek spoiler milta toh kya chunte?",
   );
   const options = [
     [],
     split(
-      "The Comeback|Beautiful Chaos|Survival Mode|The Year of Growth|Still Figuring It Out",
-      "वापसी का साल|ख़ूबसूरत हलचल|बस किसी तरह गुज़रा|आगे बढ़ने का साल|अभी समझ रहा हूँ",
-      "Comeback ka saal|Khoobsurat chaos|Survival mode|Growth ka saal|Abhi samajh raha hoon",
+      "Male|Female|Non-binary|Another identity|Prefer not to say",
+      "पुरुष|महिला|नॉन-बाइनरी|अन्य पहचान|अभी नहीं बताना",
+      "Male|Female|Non-binary|Koi aur identity|Batana nahi hai",
     ),
     split(
       "Student Life|Building My Career|Running a Business|Starting Over|Exploring What’s Next",

@@ -23,7 +23,7 @@ test("one nickname and nine single choices in each language", () => {
     );
   }
   for (const value of [-1, 5, [], null, "2", 1.5])
-    assert.equal(quizSchema.safeParse({ ...base, chapter: value }).success, false);
+    assert.equal(quizSchema.safeParse({ ...base, gender: value }).success, false);
 });
 
 test("every choice changes a relevant part of the reveal", () => {
@@ -38,7 +38,7 @@ test("every choice changes a relevant part of the reveal", () => {
         assert.ok(!JSON.stringify(output).includes("undefined"));
         return field === "spoiler" ? output.twist : output.story.join(" ");
       });
-      assert.equal(new Set(variants).size, 5, field);
+      assert.equal(new Set(variants).size, field === "gender" ? 1 : 5, field);
     }
 });
 
@@ -83,8 +83,11 @@ test("playful stats and bingo respond to each profile and retain a stable order"
     assert.equal(new Set(original.bingo).size, 9);
     for (const field of fields) {
       const variants = Array.from({ length: 5 }, (_, i) => imagine({ ...base, [field]: i }, lang));
-      assert.equal(new Set(variants.map((r) => r.bingo.join("|"))).size, 5);
-      if (["wish", "chapter", "response", "identity", "spoiler"].includes(field)) {
+      assert.equal(
+        new Set(variants.map((r) => r.bingo.join("|"))).size,
+        field === "gender" ? 1 : 5,
+      );
+      if (["wish", "stage", "response", "identity", "spoiler"].includes(field)) {
         assert.equal(new Set(variants.map((r) => JSON.stringify(r.stats))).size, 5);
       }
     }

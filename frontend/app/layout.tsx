@@ -23,7 +23,14 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{const mode=localStorage.getItem('futurelens-theme');if(mode==='light'||mode==='dark')document.documentElement.dataset.theme=mode}catch{}`,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

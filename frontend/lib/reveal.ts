@@ -2,7 +2,7 @@ import { playfulResults } from "./play";
 import { copy } from "./copy";
 import type { Lang } from "./engine";
 import { type Quiz, fields, goalTopics, identityTopics, stageTopics, wishTopics } from "./quiz";
-import { type Mood, type Topic, photo, moods } from "./vision";
+import { type Mood, type Topic, tileSource, moods } from "./vision";
 
 export function imagine(q: Quiz, lang: Lang) {
   const { t, options } = copy(lang);
@@ -10,10 +10,10 @@ export function imagine(q: Quiz, lang: Lang) {
     t(en, hi, mix).split("|")[q[key]];
   const label = (key: keyof Quiz) => options[fields.indexOf(key) + 1][q[key]];
   const opening = pick(
-    "chapter",
-    "A comeback deserves a second act.|After a year of beautiful chaos, imagine choosing which parts of the noise to keep.|After a year spent getting through the days, imagine a little space opening up.|After a year of growth, imagine putting something you learned to work.|What if you could try out an answer before deciding what comes next?",
-    "वापसी के बाद कहानी का अगला हिस्सा कैसा हो?|हलचल भरे साल के बाद सोचो, किस रौनक को साथ रखना है।|बस दिन निकालने के बाद ज़रा सी फ़ुर्सत की कल्पना करो।|पिछले साल की सीख इस बार आज़माकर देखो।|अगला रास्ता चुनने से पहले उसे थोड़ा आज़माकर देखो।",
-    "Comeback ke baad agla scene kaisa ho?|Beautiful chaos ke baad socho, kaunsi raunak saath rakhni hai.|Survival mode ke baad thodi fursat imagine karo.|Growth ke baad kuch seekha hua aazma kar dekho.|Agla raasta chunne se pehle thoda try karke dekho.",
+    "wish",
+    "What if a breakthrough started with a tiny rough draft?|Imagine a little more room to make choices of your own.|What if one ordinary hello turned into a long conversation?|What if the best part of your year was an empty calendar square?|Imagine a year with more chances to take the long way home.",
+    "क्या पता, एक कच्चे मसौदे से बड़ी शुरुआत हो जाए।|सोचो, अपने फ़ैसलों के लिए थोड़ी और गुंजाइश हो।|क्या पता, एक नमस्ते से लंबी बातचीत शुरू हो जाए।|शायद इस साल की सबसे अच्छी बात कैलेंडर में एक ख़ाली दिन हो।|सोचो, घर लौटते वक़्त नए रास्तों का पूरा समय हो।",
+    "Kya pata ek rough draft se badi shuruaat ho jaaye?|Socho, apne faislon ke liye thodi aur jagah ho.|Kya pata ek hello se lambi baat shuru ho jaaye?|Kya pata ek khaali din saal ka best din ho?|Socho, ghar jaate waqt naye raaston ke liye poora time ho.",
   );
   const place = pick(
     "stage",
@@ -91,7 +91,9 @@ export function imagine(q: Quiz, lang: Lang) {
   ];
   const used = new Set<string>();
   function frame(topic: Topic, mood: Mood, caption: string) {
-    const key = [mood, ...moods].map((m) => photo(m, topic)).find((src) => !used.has(src))!;
+    const key = [mood, ...moods]
+      .map((m) => tileSource({ mood: m, topic }))
+      .find((src) => !used.has(src))!;
     used.add(key);
     return { src: key, caption };
   }
@@ -148,10 +150,43 @@ export function imagine(q: Quiz, lang: Lang) {
     `${place}… ${spoiler}`,
     `${place}… ${spoiler}`,
   );
+  const possibilities = [
+    t(
+      `A small project could take shape ${place}.`,
+      `${place} एक छोटे प्रोजेक्ट की शुरुआत हो सकती है।`,
+      `${place} ek chhota project shuru ho sakta hai.`,
+    ),
+    t(
+      `What if the first step towards “${label("unfinished")}” was small enough for this weekend?`,
+      `“${label("unfinished")}” की शुरुआत इस सप्ताहांत कैसी होगी?`,
+      `“${label("unfinished")}” ki shuruaat iss weekend kaisi hogi?`,
+    ),
+    pick(
+      "wish",
+      "A workshop fee could be the first item on a new wishlist.|What if you set aside room for one choice that feels like yours?|A low-cost picnic could leave more time for conversation.|Could a simpler weekend plan leave more room to breathe?|A day trip could start with a small travel fund.",
+      "किसी कार्यशाला की फ़ीस से इच्छा सूची शुरू हो सकती है।|बजट में किसी अपनी पसंद की जगह कैसी होगी?|कम खर्च वाली पिकनिक में बातों का वक़्त मिल सकता है।|क्या एक सादा सप्ताहांत सुकून दे सकता है?|थोड़ी सी बचत एक दिन के सफ़र की शुरुआत हो सकती है।",
+      "Workshop ki fees se wishlist shuru ho sakti hai.|Budget mein ek apni choice ki jagah kaisi hogi?|Ek simple picnic par baaton ka waqt mil sakta hai.|Kya simple weekend plan thoda sukoon de sakta hai?|Ek chhoti bachat se day trip shuru ho sakti hai.",
+    ),
+    t(
+      `If a shared plan changes, you could ${response}.`,
+      `साथ की योजना बदले तो ${response}।`,
+      `Saath ka plan badle toh ${response}.`,
+    ),
+    t(
+      `What might an evening with less ${label("release").toLowerCase()} feel like?`,
+      `“${label("release")}” से थोड़ी दूरी मिले तो शाम कैसी हो?`,
+      `“${label("release")}” se thodi doori mile toh shaam kaisi ho?`,
+    ),
+    t(
+      `Your next adventure could start with ${wish}.`,
+      `अगली नई शुरुआत की एक झलक है ${wish}।`,
+      `Ek nayi shuruaat ki jhalak ho sakti hai ${wish}.`,
+    ),
+  ];
   const letterToMyself = [
     t(
       `If I could slip a letter into your January notebook, I’d tuck it beside “${label("unfinished")}”. I know how much those words mean to you. When the page feels too big, ${tactic}.`,
-      `काश मैं जनवरी की तुम्हारी कॉपी में “${label("unfinished")}” वाले पन्ने पर एक ख़त रख पाता। मुझे पता है कि ये शब्द तुम्हारे लिए कितने मायने रखते हैं। जब पन्ना भरना मुश्किल लगे तो ${tactic}।`,
+      `काश जनवरी की तुम्हारी कॉपी में “${label("unfinished")}” वाले पन्ने पर मेरा ये ख़त होता। मुझे पता है कि ये शब्द तुम्हारे लिए कितने मायने रखते हैं। जब पन्ना भरना मुश्किल लगे तो ${tactic}।`,
       `Kaash January ki tumhari notebook mein “${label("unfinished")}” waale panne par mera khat hota. Mujhe pata hai ki ye lafz tumhare liye kitne maayne rakhte hain. Jab panna bharna mushkil lage, ${tactic}.`,
     ),
     t(
@@ -166,6 +201,7 @@ export function imagine(q: Quiz, lang: Lang) {
     frames,
     note,
     letterToMyself,
+    possibilities,
     twist,
     label,
     tactic,

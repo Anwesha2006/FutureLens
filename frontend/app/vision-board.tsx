@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, Download, Share2, Smartphone, RectangleVertical, X } from "lucide-react";
+import type { Gender } from "../lib/quiz";
+import { useDark } from "./theme";
 import { copy } from "../lib/copy";
 import type { Lang } from "../lib/engine";
 import {
@@ -8,6 +10,7 @@ import {
   type Mood,
   type Photo,
   boardWords,
+  fitScenes,
   photo,
   moods,
   moodNames,
@@ -18,21 +21,39 @@ import { MoodPicker } from "./pickers";
 
 type Props = {
   board: Board;
+  gender: Gender;
   changeBoard: (board: Board) => void;
   priorities: Goal[];
   steady: boolean;
   lang: Lang;
 };
 
-export default function VisionBoard({ board, changeBoard, priorities, steady, lang }: Props) {
+export default function VisionBoard({
+  board,
+  gender,
+  changeBoard,
+  priorities,
+  steady,
+  lang,
+}: Props) {
+  const dark = useDark();
   const { t, labels, download } = copy(lang);
   const [format, setFormat] = useState<Format>("wallpaper");
   const [editing, edit] = useState<number | null>(null);
   const [retry, refresh] = useState(0);
   const [notice, show] = useState("");
-  const [exported, ready] = useState<{ board: Board; format: Format; lang: Lang; file?: File }>();
+  const [exported, ready] = useState<{
+    board: Board;
+    format: Format;
+    lang: Lang;
+    dark: boolean;
+    file?: File;
+  }>();
   const file =
-    exported?.board === board && exported.format === format && exported.lang === lang
+    exported?.board === board &&
+    exported.format === format &&
+    exported.lang === lang &&
+    exported.dark === dark
       ? exported.file
       : undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -47,13 +68,17 @@ export default function VisionBoard({ board, changeBoard, priorities, steady, la
   ];
   const caption = (p: Photo) => captions[topics.indexOf(p.topic)] + " · " + names[p.mood];
   const failed =
-    exported?.board === board && exported.format === format && exported.lang === lang && !file;
+    exported?.board === board &&
+    exported.format === format &&
+    exported.lang === lang &&
+    exported.dark === dark &&
+    !file;
   const replace = t("Replace photo", "चित्र बदलें", "Photo badlein");
 
   useEffect(() => {
     let current = true;
-    const info = { board, format, lang };
-    renderBoard(board, boardWords(lang, priorities, steady), lang, format)
+    const info = { board, format, lang, dark };
+    renderBoard(board, boardWords(lang, priorities, steady), lang, format, dark)
       .then((image) => {
         if (!current) return;
         canvas.current!.getContext("2d")!.drawImage(image, 0, 0);
@@ -71,17 +96,18 @@ export default function VisionBoard({ board, changeBoard, priorities, steady, la
     return () => {
       current = false;
     };
-  }, [board, format, lang, priorities, steady, retry]);
+  }, [board, format, lang, priorities, steady, retry, dark]);
 
   function restyle(mood: Mood) {
     if (mood === board.mood) return;
     // Swap the two palettes so even hand-picked photos stay distinct.
     const photos = board.photos.map((item) => ({
       ...item,
+      picked: item.mood === board.mood || item.mood === mood ? undefined : item.picked,
       mood: item.mood === board.mood ? mood : item.mood === mood ? board.mood : item.mood,
     }));
     show("");
-    changeBoard({ ...board, mood, photos });
+    changeBoard({ ...board, mood, photos: fitScenes(photos, gender) });
   }
   function save() {
     if (!file) return;
@@ -244,7 +270,9 @@ export default function VisionBoard({ board, changeBoard, priorities, steady, la
               title={caption(item)}
               style={{ backgroundImage: "url(" + photo(item.mood, item.topic) + ")" }}
               onClick={() => {
-                const photos = board.photos.map((p, i) => (i === editing ? item : p));
+                const photos = board.photos.map((p, i) =>
+                  i === editing ? { ...item, picked: true as const } : p,
+                );
                 show("");
                 changeBoard({ ...board, photos });
                 dialog.current?.close();

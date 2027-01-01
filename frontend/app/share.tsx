@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Share2, Link2 } from "lucide-react";
+import { useDark } from "./theme";
 import { copy } from "../lib/copy";
 import { Answers, Indices, Lang, dimensions } from "../lib/engine";
 import { yearTitle } from "../lib/story";
@@ -15,8 +16,10 @@ export default function Keepsake({
   profile: Answers["aspiration"];
   indices: Indices;
 }) {
+  const dark = useDark();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [file, ready] = useState<File>();
+  const [image, ready] = useState<{ dark: boolean; file: File }>();
+  const file = image?.dark === dark ? image.file : undefined;
   const [notice, show] = useState("");
   const [manual, url] = useState("");
   const c = copy(lang),
@@ -47,11 +50,13 @@ export default function Keepsake({
       ]);
       if (!keep) return;
       const labels = copy(lang);
-      ctx.fillStyle = "#fffaf0";
+      const ink = dark ? "#fffaf0" : "#141311",
+        quiet = dark ? "#ede9e3" : "#45423f";
+      ctx.fillStyle = dark ? "#181619" : "#fffaf0";
       ctx.fillRect(0, 0, 1080, 1920);
       ctx.drawImage(cover, 0, 0, 1080, 70);
       ctx.drawImage(cover, 0, 1850, 1080, 70);
-      function write(text: string, y: number, font: string, color = "#141311") {
+      function write(text: string, y: number, font: string, color = ink) {
         ctx.textAlign = "center";
         ctx.fillStyle = color;
         ctx.font = font;
@@ -78,10 +83,10 @@ export default function Keepsake({
         const y = 1330 + j * 110;
         ctx.font = "500 48px " + sans;
         ctx.textAlign = "left";
-        ctx.fillStyle = "#141311";
+        ctx.fillStyle = ink;
         ctx.fillText(labels.dim[i], 92, y, 730);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#6437f9";
+        ctx.fillStyle = dark ? "#c5adff" : "#6437f9";
         ctx.font = "900 62px 'DM Sans Variable'";
         ctx.fillText(String(indices[dimensions[i]]), 986, y);
       });
@@ -94,11 +99,12 @@ export default function Keepsake({
         ),
         1680,
         "500 37px " + sans,
-        "#45423f",
+        quiet,
       );
-      write(labels.disclosure, 1770, "500 32px " + sans, "#45423f");
+      write(labels.disclosure, 1770, "500 32px " + sans, quiet);
       target.toBlob((blob) => {
-        if (keep && blob) ready(new File([blob], "FutureLens-2027.png", { type: "image/png" }));
+        if (keep && blob)
+          ready({ dark, file: new File([blob], "FutureLens-2027.png", { type: "image/png" }) });
         else if (keep) show(failed);
       }, "image/png");
     }
@@ -108,7 +114,7 @@ export default function Keepsake({
     return () => {
       keep = false;
     };
-  }, [lang, title, indices, failed]);
+  }, [lang, title, indices, failed, dark]);
   function download() {
     if (!file) return;
     const a = document.createElement("a");

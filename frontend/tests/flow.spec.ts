@@ -1,3 +1,8 @@
+import { brief, template } from "../lib/story";
+import { simulate } from "../lib/engine";
+import { imagine } from "../lib/reveal";
+import { scenarioInputs } from "../lib/quiz";
+import { topics } from "../lib/vision";
 import { test, expect, Page } from "@playwright/test";
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
@@ -136,8 +141,16 @@ test("cancel, skip, native sharing, copy and restart", async ({ page, context })
   await expect(page.locator("progress")).toHaveAttribute("value", "1");
   await expect(page.locator("input:checked")).toHaveCount(0);
 });
-for (const lang of ["en", "hi", "mix"]) {
-  test("guest in " + lang, async ({ page }) => {
+for (const [lang, mode, device] of [
+  ["en", "light", "desktop"],
+  ["en", "dark", "desktop"],
+  ["hi", "light", "mobile"],
+  ["mix", "dark", "mobile"],
+  ["en", "light", "mobile"],
+  ["en", "dark", "mobile"],
+] as const) {
+  const tag = lang + "-" + mode + "-" + device;
+  test("guest in " + tag, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "canShare", { value: () => false });
     });
@@ -151,15 +164,20 @@ for (const lang of ["en", "hi", "mix"]) {
       if (req.method() === "POST") sent.push(req.postData() || "");
     });
     await page.setViewportSize(
-      lang === "en"
+      device === "desktop"
         ? { width: 1366, height: 850 }
         : lang === "hi"
           ? { width: 320, height: 700 }
           : { width: 390, height: 844 },
     );
+    await page.emulateMedia({ colorScheme: mode });
     await page.goto("/");
+    const surface = mode === "dark" ? "rgb(24, 22, 25)" : "rgb(255, 250, 240)";
+    await expect(page.locator("body")).toHaveCSS("background-color", surface);
+    await snap(page, "start" + tag);
     await page.locator("header select").selectOption(lang);
     await page.locator(".hero .primary").click();
+    await snap(page, "nickname" + tag);
     await page.locator(".save input").first().check();
     await page.locator(".question .primary").click();
     await expect(page.locator("main").getByRole("alert")).toBeVisible();
@@ -178,7 +196,11 @@ for (const lang of ["en", "hi", "mix"]) {
     await expect(page.locator(".choices button").last()).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await expect(page.locator("progress")).toHaveAttribute("value", "2");
-    await snap(page, "quiz" + lang);
+    await snap(page, "quiz" + tag);
+    if (lang === "en") {
+      await expect(page.locator("#question")).toHaveText("How do you identify?");
+      await expect(page.locator(".choices button")).toHaveCount(5);
+    }
     if (lang === "mix") await page.route("**/api/scenario", (route) => route.abort());
     const answers = [
       [0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -202,18 +224,18 @@ for (const lang of ["en", "hi", "mix"]) {
     expect(words).toBeGreaterThanOrEqual(70);
     expect(words).toBeLessThanOrEqual(110);
     await page.locator("#letter").scrollIntoViewIfNeeded();
-    await snap(page, "letter" + lang);
+    await snap(page, "letter" + tag);
     expect(sent.join("")).not.toContain(name);
     if (lang === "hi") expect(sent.length).toBe(0);
     await page.locator("#story").scrollIntoViewIfNeeded();
-    await snap(page, "result" + lang);
+    await snap(page, "result" + tag);
     await page.locator("#wishes").scrollIntoViewIfNeeded();
-    await snap(page, "wishes" + lang);
+    await snap(page, "wishes" + tag);
     await page.locator("#roll").scrollIntoViewIfNeeded();
-    await snap(page, "roll" + lang);
+    await snap(page, "roll" + tag);
     await expect(page.locator("#board-offer,.priorities,#vision,#outlook")).toHaveCount(0);
     await page.locator("#spoiler").scrollIntoViewIfNeeded();
-    await snap(page, "scratch" + lang);
+    await snap(page, "scratch" + tag);
     await page.locator("#spoiler button").press("Enter");
     await expect(page.locator("#board-offer")).toBeVisible();
     await expect(page.locator(".priorities,#vision")).toHaveCount(0);
@@ -231,16 +253,21 @@ for (const lang of ["en", "hi", "mix"]) {
     await page.locator("#board-offer .primary").click();
     await expect(page.locator(".artwork > button")).toHaveCount(8);
     await page.locator("#vision").scrollIntoViewIfNeeded();
-    await snap(page, "board" + lang);
+    await snap(page, "board" + tag);
     const originalTiles = await page
       .locator(".artwork > button")
       .evaluateAll((items) => items.map((x) => x.getAttribute("aria-label")));
-    await captureBoard(page, lang, 1920);
+    await captureBoard(page, tag, 1920);
     await page.locator(".formats button").last().click();
-    await captureBoard(page, lang, 1350);
+    await captureBoard(page, tag, 1350);
     await page.locator(".artwork > button").nth(6).click();
     await page.locator(".gallery button").first().click();
     await expect(page.locator(".artwork > button")).toHaveCount(8);
+    expect(
+      await page.evaluate(
+        () => JSON.parse(sessionStorage.getItem("futurelens-v1")!).board.photos[6].picked,
+      ),
+    ).toBe(true);
     const editedTiles = await page
       .locator(".artwork > button")
       .evaluateAll((items) => items.map((x) => x.getAttribute("aria-label")));
@@ -250,11 +277,37 @@ for (const lang of ["en", "hi", "mix"]) {
       "aria-pressed",
       "true",
     );
-    await captureBoard(page, lang + "-edited", 1350, true);
+    await captureBoard(page, tag + "-edited", 1350, true);
     await expect(page.locator("#vision + #stats + #bingo + #outlook")).toBeVisible();
     await expect(page.locator("#stats dd")).toHaveCount(5);
     await page.locator("#stats").scrollIntoViewIfNeeded();
-    await snap(page, "stats" + lang);
+    await snap(page, "stats" + tag);
+    const contrastFailures = await page.evaluate(() => {
+      const channel = (n: number) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+      function luminance(color: string) {
+        const [r, g, b] = color.match(/[.\d]+/g)!.map((n) => channel(Number(n) / 255));
+        return r * 0.2126 + g * 0.7152 + b * 0.0722;
+      }
+      const failures: string[] = [];
+      for (const node of document.querySelectorAll(
+        "header button, article h1, article h2, article h3, article p, .dimensions small, .stats-sheet dd, .bingo-count, .squares label, .eyebrow, .primary, .paths button, .timeline span, .bar, footer button",
+      )) {
+        if (!node.getClientRects().length) continue;
+        const css = getComputedStyle(node);
+        let parent: Element | null = node;
+        while (parent && getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)")
+          parent = parent.parentElement;
+        if (!parent) continue;
+        const a = luminance(css.color),
+          b = luminance(getComputedStyle(parent).backgroundColor);
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const large = parseFloat(css.fontSize) >= (Number(css.fontWeight) >= 700 ? 18.67 : 24);
+        if (ratio < (large ? 3 : 4.5))
+          failures.push(node.textContent!.slice(0, 28) + " " + ratio.toFixed(2));
+      }
+      return failures;
+    });
+    expect(contrastFailures).toEqual([]);
     const squares = page.locator(".squares input");
     await expect(squares).toHaveCount(9);
     for (const i of [0, 4, 8]) await squares.nth(i).check();
@@ -262,7 +315,7 @@ for (const lang of ["en", "hi", "mix"]) {
     await squares.nth(4).uncheck();
     await expect(page.locator(".winner")).toHaveCount(0);
     await page.locator("#bingo").scrollIntoViewIfNeeded();
-    await snap(page, "bingo" + lang);
+    await snap(page, "bingo" + tag);
     await page.locator(".squares button").first().click();
     await page.locator("#bingo dialog input").fill("   ");
     await expect(page.locator("#bingo dialog .primary")).toBeDisabled();
@@ -270,6 +323,10 @@ for (const lang of ["en", "hi", "mix"]) {
     await page.locator("#bingo dialog .primary").click();
     await expect(page.locator(".squares label").first()).toContainText("Private bingo example");
     expect(sent.join("")).not.toContain("Private bingo example");
+    for (const section of ["#outlook", ".timeline", ".simulator"]) {
+      await page.locator(section).scrollIntoViewIfNeeded();
+      await snap(page, section.slice(1) + tag);
+    }
     await expect(page.locator(".dimensions details")).toHaveCount(6);
     await expect(page.locator(".timeline button")).toHaveCount(12);
     await page.locator(".timeline button").nth(5).click();
@@ -282,14 +339,14 @@ for (const lang of ["en", "hi", "mix"]) {
     await page.locator(".simulator button").click();
     expect(await bars.allTextContents()).toEqual(original);
     await page.locator("#keepsake").scrollIntoViewIfNeeded();
-    await snap(page, "share" + lang);
+    await snap(page, "share" + tag);
     const pending = page.waitForEvent("download");
     await page.locator("#keepsake .actions button").first().click();
     const download = await pending;
     const png = sharp(await download.path());
     const meta = await png.metadata();
     expect([meta.width, meta.height, meta.format]).toEqual([1080, 1920, "png"]);
-    await png.resize(360).toFile(shots + "card" + lang + ".png");
+    await png.resize(360).toFile(shots + "card" + tag + ".png");
     await page.reload();
     await expect(page.locator(".letter")).toBeVisible();
     await expect(page.locator(".studio .moods button").last()).toHaveAttribute(
@@ -414,4 +471,121 @@ test("touch scratch stays secret through two full passes and reveals on a third 
   } finally {
     await context.close();
   }
+});
+
+test("system preference follows changes until a manual theme choice", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const toggle = page.locator(".theme-switch");
+  await expect(toggle).toHaveAccessibleName("Switch to light mode");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveAccessibleName("Switch to light mode");
+  await page.locator(".hero .primary").click();
+  await page.locator(".nickname").fill("Alex");
+  await toggle.click();
+  await expect(page.locator(".nickname")).toHaveValue("Alex");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 250, 240)");
+});
+
+test("structured story, stats, outlook and scene directions reach the styled components", async ({
+  page,
+}) => {
+  const quiz = {
+    gender: 3,
+    stage: 1,
+    unfinished: 3,
+    wish: 2,
+    blocker: 1,
+    release: 3,
+    response: 4,
+    identity: 4,
+    spoiler: 0,
+  };
+  const answers = scenarioInputs(quiz);
+  const result = simulate(answers);
+  const ui = imagine(quiz, "en");
+  const [opening, turn, ending] = ui.story;
+  let payload = "";
+  await page.route("**/api/scenario", (route) => route.fulfill({ json: { ai: true, result } }));
+  await page.route("**/api/narrative", (route) => {
+    payload = route.request().postData()!;
+    return route.fulfill({
+      json: {
+        source: "gemini",
+        story: {
+          ...template(brief("en", answers, result.indices, "")),
+          edition: {
+            opening: "Picture your first Saturday. " + opening,
+            turn,
+            ending,
+            stats: ["Tiny experiments", "New plans", "Pause button", "Wanderlust", "A comedy"],
+            possibilities: Array(6).fill("A lucky encounter might lead to a new design project."),
+            scenes: Object.fromEntries(topics.map((topic) => [topic, "linen"])),
+          },
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  await page.locator(".hero .primary").click();
+  await page.locator(".nickname").fill("PrivateName");
+  await page.locator(".question .primary").click();
+  for (const answer of Object.values(quiz))
+    await page.locator(".choices button").nth(answer).click();
+  await expect(page.locator(".prose p").first()).toContainText("Picture your first Saturday");
+  expect(JSON.parse(payload).gender).toBe("Another identity");
+  expect(payload).not.toContain("PrivateName");
+  await page.locator("#spoiler button").click();
+  await page.locator("#board-offer .primary").click();
+  await page.locator(".priorities button").first().click();
+  await page.locator("#board-offer .primary").click();
+  await expect(page.locator(".artwork button").nth(5)).toHaveAttribute("aria-label", /Warm linen/);
+  await expect(page.locator("#stats dd").first()).toHaveText("Tiny experiments");
+  await expect(page.locator(".dimensions > div").first()).toContainText("A lucky encounter");
+  await expect(page.locator(".dimensions .try")).toHaveCount(6);
+  await expect(page.locator("article")).not.toContainText("Another identity");
+  const canvas = page.locator(".artwork canvas");
+  const before = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL().length);
+  await page.locator(".theme-switch").click();
+  await expect(page.locator(".artwork button")).toHaveCount(8);
+  expect(await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL().length)).not.toBe(
+    before,
+  );
+  await expect(page.locator("#stats dd").first()).toHaveText("Tiny experiments");
+});
+test("a saved recap answer never becomes an identity", async ({ page }) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      "futurelens-v1",
+      JSON.stringify({
+        view: "quiz",
+        name: "Previous",
+        step: 3,
+        choices: { chapter: 1, stage: 2 },
+        lang: "en",
+        local: true,
+        revealed: false,
+        boardState: "ask",
+        stories: {},
+      }),
+    ),
+  );
+  await page.goto("/");
+  await expect(page.locator("#question")).toHaveText("How do you identify?");
+  await expect(page.locator(".choices [aria-pressed=true]")).toHaveCount(0);
+  await page.locator(".choices button").last().click();
+  await expect(page.locator(".choices button").nth(2)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("missing page keeps the theme and returns to the quiz landing", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const response = await page.goto("/missing-example");
+  expect(response?.status()).toBe(404);
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.getByText("Back to FutureLens").click();
+  await expect(page.locator(".hero")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 250, 240)");
 });
